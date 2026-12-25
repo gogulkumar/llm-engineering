@@ -1,84 +1,154 @@
-# How AI apps really work, told as stories
+# "We'd add more servers"
 
-You can build an app with an AI API. Then someone asks: "What happens with 100,000 users?" Or: "Why does it freeze in the middle of a sentence?" Or: "Why did our bill double?" And all you have is "um, add more servers?"
+Arjun was having a great interview. Until this:
 
-This course fixes that, in plain English.
+> "What happens when your app has 100,000 users at the same time?"
 
-You'll follow **Arjun**, who builds AI apps and just failed an interview, and his friend **Maya**, who runs AI systems for a living. In every story something goes wrong. Arjun gives a quick answer. It doesn't work. Then they figure it out together.
+Easy. "We'd add more servers."
 
-**What you need:** a little Python, and some experience using an AI API. You don't need to know anything about GPUs.
+> "Okay. And if the AI itself is the slow part?"
 
-**About the technical words:** you do need them, because interviewers use them. But here you always get the simple idea first, and the fancy name after.
+Silence. The clock on the wall got very loud.
 
-## How to use this
+He'd built five AI apps. People used them. People *liked* them. And he had just found out that he had no idea what happened after he pressed Enter.
 
-1. Read [how to answer a scary question](00-the-method.md). It's short, and everything else uses it.
-2. Pick a story. **When it says "Stop here", stop, and write your own answer.** If you just read, you'll nod along, and then go blank when someone asks you.
-3. Don't get something? Click through to the lesson that explains it.
-4. Play with the little programs. Guess what will happen before you press Enter.
-5. Try the [practice questions](practice.md) out loud. Then do [the final project](capstone.md).
+They were very nice about it. They said they'd be in touch. They weren't.
+
+## The phone call
+
+That night he called his friend Maya. She keeps AI systems running for a living, which mostly means she gets woken up at 3 a.m.
+
+"So what was the right answer?" he asked. "More *GPUs*?"
+
+"How many?"
+
+"...A lot?"
+
+"That's your problem," said Maya. "You weren't wrong. You were *empty*. You gave them surgery before asking where it hurts."
+
+She made him write down [six questions](00-the-method.md):
+
+*What are we really asking? How much work is it? What runs out first? What's the cheapest fix? What do we give up? How will we know it worked?*
+
+"That's it?" said Arjun.
+
+"That's it. Now picture a helper at a desk."
+
+## The helper at the desk
+
+"The desk is the GPU. On it sits a huge rulebook. That's the AI model. Your message comes in, and the helper [reads it, then writes back one word at a time](concepts/01-inside-one-call.md). Before *each* word, it flips through the whole rulebook."
+
+"Every word? That's insane."
+
+"That's Tuesday. And so it doesn't have to re-read your chat for every word, it [takes notes](concepts/02-memory-and-kv-cache.md). The notes go on the desk too."
+
+Arjun looked at his drawing. The rulebook. The notes. The edge of the desk.
+
+"So... what happens when the desk is full?"
+
+Maya smiled. "*Now* you're asking good questions."
 
 ```mermaid
 flowchart LR
-    M["Six questions<br/>to ask"] --> S["A story"]
-    S -->|"what does that mean?"| C["A lesson"]
-    C --> S
-    S --> L["Play with<br/>a program"]
-    L --> P["Practice<br/>out loud"]
-    P --> K["Try it on<br/>a real GPU"]
+    Y["Your message"] --> H["The helper reads it,<br/>then writes one word<br/>at a time"]
+    B["The rulebook<br/>(the AI model)"] --> H
+    H <--> N["Notes on your chat<br/>they grow with every word"]
+    N --> Q{"Is the desk full?"}
+    Q -->|"not yet"| H
+    Q -->|"yes"| T["Now you have<br/>a problem"]
 ```
 
-## The scenarios
+"Friends call me when things break," she said. "Come along. You'll learn more from ten disasters than from ten books."
 
-Read them in any order. Start with the one that sounds most like your life.
+## The disasters
 
-| # | The story | What really ran out |
-|---|---|---|
-| 1 | [The app worked until people used it](scenarios/01-api-rate-limits.md) | The AI company's limit |
-| 2 | [100,000 users, the interview question](scenarios/02-hundred-thousand-users.md) | Speed, when it looked like space |
-| 3 | [One long document freezes everyone's chat](scenarios/03-long-documents-freeze-chat.md) | Patience: everyone shares one GPU |
-| 4 | [Answers stall as conversations grow](scenarios/04-memory-runs-out.md) | Space for people's chats |
-| 5 | [The helper who re-reads the manual every time](scenarios/05-agent-with-a-huge-prompt.md) | Speed, wasted on reading the same thing |
-| 6 | [Five times the traffic in 20 seconds](scenarios/06-traffic-spike.md) | Time |
-| 7 | [The big model that won't fit](scenarios/07-model-does-not-fit.md) | Space for the model, then the people |
-| 8 | [Ten million tickets by morning](scenarios/08-overnight-batch.md) | Hours in the night |
-| 9 | [The phone assistant with awkward silences](scenarios/09-voice-assistant.md) | The caller's patience |
-| 10 | [The bill doubled, the users didn't](scenarios/10-bill-doubled.md) | Money |
-| 11 | [GPU at 100%, everyone unhappy](scenarios/11-gpu-at-100-percent.md) | Five different things |
-| 12 | [One server dies and takes the rest](scenarios/12-one-server-dies.md) | Breathing room |
-| 13 | [Twice as fast, and quietly wrong](scenarios/13-faster-but-worse.md) | Trust |
-| 14 | [Should we run our own model?](scenarios/14-api-or-own-gpus.md) | Work to do |
+The first one was his own. His study app got shared in a big student group, and by evening [everyone was getting errors](scenarios/01-api-rate-limits.md). He told the app to just keep trying. That made it worse. *You can run out of AI without owning any*, he wrote in his notebook.
 
-## The lessons
+Next, an office where the chat [froze in the middle of sentences](scenarios/03-long-documents-freeze-chat.md). "It's their Wi-Fi," said Arjun. It wasn't. Every time somebody uploaded a long document, the helper stopped to read it, and everyone else just sat there.
 
-1. [What happens when you press Enter](concepts/01-inside-one-call.md)
-2. [The desk fills up: memory and the KV cache](concepts/02-memory-and-kv-cache.md)
-3. [Helping many people at once: batching](concepts/03-batching.md)
-4. [Stop wasting desk space: paging and shared notes](concepts/04-paging-and-prefix-caching.md)
-5. [Three famous speed tricks](concepts/05-making-one-gpu-faster.md)
-6. [Why "90% busy" already feels broken](concepts/06-queues-and-latency.md)
-7. [Okay, now we can buy more GPUs](concepts/07-many-gpus.md)
-8. [The stuff that wakes you up at night](concepts/08-running-it-for-real.md)
+Then a companion app that worked fine at lunch and [fell apart by 9 p.m.](scenarios/04-memory-runs-out.md), with the same number of people. The fix was to let *fewer* people in at once. Everything got faster. Arjun made Maya explain that twice.
 
-Also: [what to read next](reading-guide.md), and [every technical word in plain English](glossary.md).
+A support bot [read its whole manual before every single reply](scenarios/05-agent-with-a-huge-prompt.md). The cause was one line at the top of the prompt: the time. They moved it to the bottom. That was the whole fix.
 
-## The little programs
+Then came the football app. Goal! Everyone asked "what happened?" at once, and [the whole thing choked](scenarios/06-traffic-spike.md). "Turn on more servers!" said Arjun. By the time they'd have started, the match would have moved on. Turning some people away made 2.5 times *more* people happy.
 
-They run on any laptop. No GPU needed. For the second one and the tests, first run `pip install numpy pytest`.
+"That feels wrong," he said.
 
-```bash
-python labs/capacity.py        # how many GPUs do I need?
-python labs/kv_cache.py        # why taking notes helps so much
-python labs/paging.py          # the table-for-40 problem
-python labs/batching_sim.py    # five pretend servers to play with
-python -m pytest labs
-```
+"It feels rude," said Maya. "It isn't wrong."
 
-## Can you trust the numbers?
+By now he was guessing before she could ask. He was still wrong a lot, but he was wrong in *interesting* ways.
 
-- **Real maths:** how much space models and chats take up.
-- **From a pretend server:** the results from `batching_sim.py`. Trust *which way wins and why*, not the exact numbers.
-- **Guesses:** GPU speeds like "10,000 tokens a second", and all the prices. I say so each time.
-- **Made up:** Arjun, Maya and their apps.
+- He [squeezed a giant model onto two GPUs](scenarios/07-model-does-not-fit.md) and was very proud, until the fifth person logged in. *A sofa that fits the room exactly leaves nowhere to stand.*
+- He had [ten million tickets to label by morning](scenarios/08-overnight-batch.md), and found out that when nobody's waiting, nearly every rule flips.
+- He called a phone assistant and listened to [four seconds of silence](scenarios/09-voice-assistant.md). The AI was writing its whole speech before opening its mouth.
+- He met a company whose [bill had doubled](scenarios/10-bill-doubled.md) with almost no new users. Their AI agent was retelling the whole story from the start at every step.
+- He looked at a screen that said [GPU: 100%](scenarios/11-gpu-at-100-percent.md) and, for the first time, did *not* say "buy more GPUs".
 
-These tools change fast. I checked settings and names against vLLM's own docs and code in December 2026.
+## The bad night
+
+Then one server out of ten broke. Just one. Four minutes later, [all ten were down](scenarios/12-one-server-dies.md).
+
+"But we still had nine," said Arjun, at 3 a.m., in his socks.
+
+"Ten people are carrying a table," said Maya. "One lets go."
+
+He got it straight away. He wished he hadn't.
+
+## The one that was his fault
+
+He made an app twice as fast. Everyone cheered. Someone brought cake.
+
+Three weeks later, a customer called. Their reports had been [wrong ever since](scenarios/13-faster-but-worse.md).
+
+"I tested it," he said quietly. "I tried ten questions."
+
+Maya didn't tell him off. She showed him the maths. Even with *twice* as many mistakes as before, ten questions will look perfect almost half the time.
+
+He never tested with ten again.
+
+## The one where he said no
+
+A director called. "I read that running our own AI is ten times cheaper. Should we?"
+
+A few months earlier, Arjun would have had the GPUs in a shopping cart before the call ended. This time he asked how much they used, and who would fix it at 3 a.m. Then he did the sums on the back of an envelope.
+
+"[Don't](scenarios/14-api-or-own-gpus.md)," he said. "Not yet."
+
+Maya didn't say anything. But she paid for lunch.
+
+## The same question again
+
+Another company. Another room. Another loud clock.
+
+> "What happens when your app has 100,000 users at the same time?"
+
+Arjun picked up the pen.
+
+"Is that 100,000 people with the app open, or 100,000 waiting for an answer right now?"
+
+The interviewer looked up.
+
+"With the app open."
+
+"Okay. Say they each send one message a minute. That's about 1,700 a second. If an answer takes ten seconds, that's about 17,000 being written at any moment. Just holding all those chats takes about 80 GPUs. But that's not the real problem..."
+
+He drew a desk.
+
+[**Read how he finished it →**](scenarios/02-hundred-thousand-users.md)
+
+Did he get the job? This story won't tell you. But nobody in that room looked at the clock.
+
+---
+
+## Your turn
+
+Arjun didn't get better by listening to Maya. He got better by guessing, being wrong, and finding out why.
+
+So open any disaster above. Each one stops before the answer and asks what *you* would do. Write it down first. Then read on.
+
+- Lost? Start with the [six questions](00-the-method.md) and the [helper at the desk](concepts/01-inside-one-call.md).
+- A word you don't know? [Here they all are, in plain English](glossary.md).
+- Feeling brave? [Answer these out loud](practice.md), then [try it on a real GPU](capstone.md).
+- Want to go deeper? [Here's what to read next](reading-guide.md).
+
+<sub>Arjun, Maya and their disasters are made up. The maths is real. The speeds and prices are guesses, and some results come from a [pretend server](labs/batching_sim.py) you can run on your own laptop. Each story tells you which is which.</sub>

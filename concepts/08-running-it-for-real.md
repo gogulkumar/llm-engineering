@@ -66,4 +66,4 @@ Every speed trick is a chance to quietly make the answers worse. And nobody gets
 
 So keep a set of real questions where you know the right answers. Run it before *every* change. [Scenario 13](../scenarios/13-faster-but-worse.md) shows what happens if you don't.
 
-**Next:** pick [a scenario](../README.md#the-scenarios).
+**Next:** pick [a scenario](../README.md#the-disasters).

@@ -63,4 +63,4 @@ Buying comes late because it's slow, it costs a lot, and if you're wasting half 
 
 He's not done. But now every sentence gives the interviewer something to talk about. He finishes this answer in [Scenario 2](scenarios/02-hundred-thousand-users.md).
 
-**Next:** [what happens when you press Enter](concepts/01-inside-one-call.md), or jump into [a scenario](README.md#the-scenarios).
+**Next:** [what happens when you press Enter](concepts/01-inside-one-call.md), or jump into [a scenario](README.md#the-disasters).
