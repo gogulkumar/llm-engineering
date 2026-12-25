@@ -1,58 +1,60 @@
-# Scenario 5: the agent that re-reads its manual every time
+# Scenario 5: the helper who re-reads the manual every time
 
-**Product:** a support agent with 6,000 tokens of instructions and tool descriptions.
-**Lesson:** the order of your prompt is a performance decision.
+**The app:** a customer support agent with a 6,000-token instruction manual.
+**What you'll learn:** the *order* of your prompt can make it fast or slow.
 
-## The situation
+## What happened
 
-Each question triggers several model calls. Every call takes seconds to start, although answers are only about 100 tokens. Prefix caching is switched on. The hit rate is **0%**.
+Every call takes seconds to start, even though the answers are short. Arjun turned on "prefix caching", which is supposed to save the AI from reading the same thing twice. It's been useful exactly **0%** of the time.
 
 **Arjun's first answer:** "Caching doesn't work. We need a faster model."
 
-## Walk through it
+*Stop here. Why would it be zero?*
 
-**1. Clarify.** Slow to start, quick once started. So it's prefill or queueing.
+## Let's work it out
 
-**2. Count.** About 6,300 tokens in, 100 out. 6,000 of those, or 95%, are identical every time.
+**What are we really asking?** It's slow to start, then quick. So the problem is *reading*, or waiting in line.
 
-**3. Find the limit.** Compute, spent re-reading the same text. Why no hits? The first line of the prompt:
+**How much work is it?** About 6,300 tokens go in. 6,000 of those, 95%, are the exact same manual every time. Imagine a worker who reads the whole company handbook before answering each phone call.
+
+**What runs out first?** The GPU's reading time, spent on the same pages. So why isn't the saved copy used? Look at the first line of the prompt:
 
 ```
-Current time: 2025-03-14 14:03:22.418     ← different every call
+Current time: 2025-03-14 14:03:22.418     ← different every time!
 You are a support agent for...
 ```
 
-Caches match from the first token. The time changes, so nothing after it can match.
+There it is. Saved notes only work if the beginning matches **from the very first word**. The clock changes, so the AI thinks it's a brand new document.
 
 ```mermaid
 flowchart TD
-    subgraph before["Before: 0% reused"]
-        A1["Time<br/>changes"] --> A2["Instructions<br/>recomputed"] --> A3["Tools<br/>recomputed"] --> A4["Question"]
+    subgraph before["Before: nothing reused"]
+        A1["Clock<br/>always different"] --> A2["Manual<br/>read again"] --> A3["Tools<br/>read again"] --> A4["Question"]
     end
     subgraph after["After: about 95% reused"]
-        B1["Instructions<br/>cached"] --> B2["Tools<br/>cached"] --> B3["Conversation<br/>earlier turns cached"] --> B4["Time and<br/>new question"]
+        B1["Manual<br/>already read"] --> B2["Tools<br/>already read"] --> B3["Clock and<br/>question"]
     end
 ```
 
-**4. Fix.** Sort the prompt from *never changes* to *always changes*. From `python labs/batching_sim.py prefix`, at 1.5 calls per second:
+**What's the cheapest fix?** Move one line. Put the things that never change first, and the things that always change last. From the simulator (`python labs/batching_sim.py prefix`):
 
-| | First token, median | First token, p99 |
+| | Usual wait for first word | Unlucky wait |
 |---|---|---|
-| Nothing cached | 12.42 s | 28.16 s |
-| 6,000 tokens cached | 0.04 s | 0.08 s |
+| Reads the manual every time | 12.42 s | 28.16 s |
+| Manual already read | 0.04 s | 0.08 s |
 
-That gap is bigger than the saved reading time (about 0.6 s per call). Without the cache, work arrived slightly faster than the GPU could finish it, so a **queue** built up. Removing work removed the queue. Don't promise 300 times to anyone: at low traffic you would save only the 0.6 s.
+Free fix, enormous difference. But don't go around promising "300 times faster!" Here's what really happened: the manual takes about 0.6 seconds to read. That was just enough to make work arrive faster than it got done, so **a line built up**. Take away the reading and the line disappears. On a quiet day, you'd only save the 0.6 seconds.
 
-Other things that silently break the match: tool lists in random order, JSON with unstable key order, a user's name near the top, editing old messages.
+Other sneaky things that break it: tools listed in a different order each time, the person's name near the top, editing older messages.
 
-**5. The cost.** Instructions at the start and the time at the end may slightly change behaviour, so re-test. Cached prefixes also occupy memory.
+**What do we give up?** Moving things around can slightly change how the AI behaves, so test it. And the saved notes take up some space.
 
-**6. Prove it.** Prefix hits ÷ queries, and prefill time.
+**How will we know it worked?** The "how often did we reuse notes" number goes from 0% to something high.
 
-## If they push further
+## If they keep asking
 
-**"You have 8 servers. Does the cache still work with round robin?"** For the shared instructions, yes: each server warms up once and all then have them. For each *conversation's history*, no. That is on one server, so route conversations back to it unless it is overloaded.
+**"You have 8 servers and people go to any of them. Does it still work?"** For the manual, yes. Each server reads it once, and then they all have it. For *one person's chat history*, no. That's only on the server they used last. So send them back there, unless it's swamped.
 
-**"The agent makes 10 calls per question. What then?"** History is re-sent every time, so input grows quickly with the number of steps. Caching reduces the cost. Fewer steps removes it. See [Scenario 10](10-bill-doubled.md).
+**"The agent makes 10 calls for one question."** Each call sends everything again, so it adds up fast. Reusing notes helps. Fewer calls helps more. See [Scenario 10](10-bill-doubled.md).
 
-**"Two customers share the cache. Safe?"** Timing could reveal that another customer sent the same text. Share only public parts, and separate customers with a cache salt.
+**"Can two customers share saved notes?"** Share the public manual, sure. Not private things. A very fast reply can hint that somebody else already sent the same text.

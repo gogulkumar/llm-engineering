@@ -1,54 +1,54 @@
-# Reading guide
+# What to read next
 
-The original post gives you a list of links. Reading vLLM from top to bottom is a good way to quit. This is an order, with a question to answer for each.
+The original post gave you a pile of links. If you open vLLM's code and start at the top, you'll give up by lunch. So here's an order, and one question to keep in your head for each.
 
-## Papers
+## The papers
 
-Read the introduction, the main diagram and the evaluation first. Skip proofs until you need them.
+Read the introduction, the main picture and the results. Skip the scary maths for now. That's fine, plenty of people do.
 
-| Order | Paper | Read it to answer |
+| Order | Paper | The question it answers |
 |---|---|---|
-| 1 | Orca (OSDI 2022), *A Distributed Serving System for Transformer-Based Generative Models* | Why should a batch change at every step? |
-| 2 | [PagedAttention / vLLM](https://arxiv.org/abs/2309.06180) | Where was KV memory being wasted? |
-| 3 | [FlashAttention](https://arxiv.org/abs/2205.14135) | Why can the same arithmetic run faster? |
-| 4 | [Sarathi-Serve](https://arxiv.org/abs/2403.02310) | How do you stop prefill from freezing decode? |
-| 5 | [SGLang](https://arxiv.org/abs/2312.07104) | How do you find shared prefixes automatically? |
-| 6 | [Speculative decoding](https://arxiv.org/abs/2302.01318) | Why does guessing not change the output distribution? |
-| 7 | [DistServe](https://arxiv.org/abs/2401.09670) | When is separating prefill and decode worth it? |
+| 1 | Orca (2022), *A Distributed Serving System for Transformer-Based Generative Models* | Why let people on and off the bus at every stop? |
+| 2 | [PagedAttention / vLLM](https://arxiv.org/abs/2309.06180) | Who was sitting at a table for 40? |
+| 3 | [FlashAttention](https://arxiv.org/abs/2205.14135) | How can the same maths go faster? |
+| 4 | [Sarathi-Serve](https://arxiv.org/abs/2403.02310) | How do you stop one long document freezing everyone? |
+| 5 | [SGLang](https://arxiv.org/abs/2312.07104) | How do you spot shared beginnings automatically? |
+| 6 | [Speculative decoding](https://arxiv.org/abs/2302.01318) | Why doesn't guessing make the answers worse? |
+| 7 | [DistServe](https://arxiv.org/abs/2401.09670) | When should reading and writing be on separate GPUs? |
 
-**Read speedups with care.** Each compares with systems that existed at the time, on chosen workloads. Always ask: *faster than what, doing what?*
+**When a paper says "4 times faster", ask: faster than what?** It's always compared with what existed back then, on tests they picked.
 
-## Code
+## The code
 
-### [vLLM](https://github.com/vllm-project/vllm)
-Broad model and hardware support, and very readable scheduling code. Start here.
+### [vLLM](https://github.com/vllm-project/vllm): start here
+A very popular AI server, and the part that decides who goes next is quite readable.
 
-1. `docs/configuration/optimization.md`: settings and the problems they solve.
-2. `docs/design/prefix_caching.md`: how blocks are identified and evicted.
-3. `vllm/v1/core/sched/scheduler.py`, method `schedule()`: running requests first, then waiting ones. Find where it preempts.
-4. `vllm/v1/core/kv_cache_manager.py`, `allocate_slots()`: what happens when there are no free blocks?
+1. `docs/configuration/optimization.md`: the settings, and what each one fixes.
+2. `docs/design/prefix_caching.md`: how shared notes work.
+3. `vllm/v1/core/sched/scheduler.py`: find `schedule()`. This decides who gets served. Can you spot where someone gets kicked out?
+4. `vllm/v1/core/kv_cache_manager.py`: find `allocate_slots()`. What happens when the desk is full?
 
-`docs/design/paged_attention.md` describes old code and says so at the top. Many blog posts don't.
+Watch out: `docs/design/paged_attention.md` describes old code, and says so at the top. Lots of blog posts are just as old and *don't* say so.
 
 ### [SGLang](https://github.com/sgl-project/sglang)
-Known for prefix reuse, with a focus on agents and large-scale serving. Read `python/sglang/srt/mem_cache/radix_cache.py` and compare its tree with vLLM's hashes.
+Known for being clever about shared beginnings, so it's good for agents. Look at `python/sglang/srt/mem_cache/radix_cache.py`. It does the same job as vLLM's shared notes, in a different way.
 
 ### [TensorRT-LLM](https://github.com/NVIDIA/TensorRT-LLM)
-NVIDIA's own library, for NVIDIA GPUs. Start with `docs/source/overview.md` and the pages it links on paged attention and scheduling.
+NVIDIA's own, for NVIDIA GPUs. Start with `docs/source/overview.md`.
 
-**Which is fastest?** It depends on model, hardware, traffic and version. Benchmark your own workload. Treat anyone with a one-word answer carefully.
+**"Which one is fastest?"** It depends on your model, your GPU and your users. Test it yourself. Be careful with anyone who answers in one word.
 
-## Course
+## A course
 
-[Stanford CS336, Language Modeling from Scratch](https://cs336.stanford.edu/). The systems assignment and inference lecture are the relevant parts. It's demanding and mostly about *building* models, so do the capstone here first if serving is your goal.
+[Stanford CS336](https://cs336.stanford.edu/) teaches you to build a language model from nothing. It's excellent, and it's hard. The parts closest to this course are the "systems" homework and the lecture on inference. It's mostly about *making* models, not *running* them, so do the final project here first.
 
-## A six-week plan
+## Six weeks, if you like a plan
 
-| Week | Do |
+| Week | What to do |
 |---|---|
-| 1 | Method, concepts 1 and 2, scenarios 1 and 2. Orca paper. |
-| 2 | Concepts 3 and 4, scenarios 3, 4 and 5. PagedAttention paper. |
-| 3 | Concepts 5 and 6, scenarios 6, 7 and 9. vLLM's `schedule()`. |
-| 4 | Concepts 7 and 8, scenarios 8, 10, 11 and 12. |
-| 5 | Scenarios 13 and 14. Practice questions aloud. |
-| 6 | Capstone and one-page write-up. |
+| 1 | The six questions. Lessons 1 and 2. Scenarios 1 and 2. |
+| 2 | Lessons 3 and 4. Scenarios 3, 4 and 5. The vLLM paper. |
+| 3 | Lessons 5 and 6. Scenarios 6, 7 and 9. Look at `schedule()`. |
+| 4 | Lessons 7 and 8. Scenarios 8, 10, 11 and 12. |
+| 5 | Scenarios 13 and 14. Practice questions, out loud. |
+| 6 | The final project, and your one page. |

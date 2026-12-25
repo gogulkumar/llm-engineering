@@ -1,68 +1,88 @@
-# Concept 1: what happens inside one call
+# 1. What happens when you press Enter
 
-Arjun has made thousands of API calls. Maya asks what happens between sending the prompt and seeing the first word. "The model thinks?" he says.
+Arjun has called AI APIs thousands of times. Maya asks him, "So what happens after you hit send?"
 
-## The journey of one query
+"The model... thinks?"
+
+Close enough to be friendly. Not close enough to fix anything.
+
+## Picture a helper at a desk
+
+This picture will stay with us for the whole course.
+
+- **The desk** is the GPU's memory. It has a fixed size.
+- **A huge rulebook** sits on the desk. That's the AI model. It takes up a lot of the desk.
+- **The helper** reads your message, then writes a reply, one word at a time.
+- **Before writing each word, the helper flips through the whole rulebook.** Yes, every word. That's really how it works for most models.
+
+## Your message's journey
 
 ```mermaid
 sequenceDiagram
-    participant U as User
-    participant G as Gateway
-    participant S as Scheduler
+    participant U as You
+    participant G as Front door
+    participant S as Queue
     participant P as GPU
-    U->>G: "Summarise this contract..."
-    G->>G: Check identity and limits
-    G->>S: Text becomes tokens, request joins queue
-    Note over S: Waits for memory and a slot
-    S->>P: Prefill: read the whole prompt
-    P-->>U: First token
-    loop Decode: once per token
-        P->>P: Produce one token
-        P-->>U: Stream it
+    U->>G: "Sum up this contract..."
+    G->>G: Who are you? Over your limit?
+    G->>S: Get in line
+    Note over S: Wait for space
+    S->>P: Your turn
+    P->>P: Read the whole message
+    P-->>U: First word appears
+    loop One word at a time
+        P->>P: Write the next word
+        P-->>U: Show it
     end
-    P->>S: Finished, memory released
+    P->>S: Done, space is free
 ```
 
-Models read and write **tokens**, which are pieces of words. In English, 1,000 tokens is very roughly 750 words.
+The model doesn't quite work in words. It works in **tokens**, which are bits of words. 1,000 tokens is about 750 English words.
 
-## Two phases that behave like different programs
+## Reading and writing are two different jobs
 
-**Prefill** reads the prompt. All prompt tokens are known in advance, so the GPU processes them in parallel. It does a great deal of arithmetic, so it is usually limited by **compute**.
+**Reading** your message is fast for its size, because the helper can look at all the words at once. The proper name is **prefill**.
 
-**Decode** writes the answer. Each token depends on the one before it, so tokens come out one at a time. For every token, the GPU must read essentially all the model's weights from its memory (mixture-of-experts models read only part). There is little arithmetic per byte read, so it is usually limited by **memory bandwidth**.
+**Writing** the answer is slow, because each word depends on the one before. You can't write word 10 before word 9. The proper name is **decode**.
 
-| | Prefill | Decode |
+| | Reading (prefill) | Writing (decode) |
 |---|---|---|
-| Work | Reads the whole prompt at once | Writes one token per step |
-| Usually limited by | Compute | Memory bandwidth |
-| Users feel it as | Wait for the first word | Speed of the words after that |
-| Made worse by | Long prompts | Large models, long answers |
+| How | Everything at once | One word at a time |
+| What slows it down | How fast the GPU can do maths | How fast the GPU can flip through the rulebook |
+| What you notice | A wait before the first word | How fast words appear after that |
+| What makes it worse | Long messages | Big models, long answers |
 
-This one split explains most of what follows. When someone says "the LLM is slow", your first question should be: **slow to start, or slow to continue?**
+So when someone says "the AI is slow", ask this first: **is it slow to start, or slow once it's going?** Those are two different problems with two different fixes.
 
-## A speed limit you can calculate
+## A speed limit you can work out yourself
 
-Llama 3.1 8B has about 8 billion parameters at 2 bytes each, so about 16 GB of weights. NVIDIA lists the H100 SXM at 3,350 GB/s of memory bandwidth. Reading the weights once per token gives:
+Take a small model called Llama 3.1 8B. Its rulebook is about 16 GB. A strong GPU, the H100, can read about 3,350 GB a second from its memory. That speed is called **memory bandwidth**.
+
+One word means one trip through the rulebook. So:
 
 ```
-3,350 GB/s ÷ 16 GB ≈ 209 tokens per second, at best, for one user
+3,350 ÷ 16 ≈ 209 words (tokens) a second, at the very best, for one person
 ```
 
-Real speed is lower. The important part is the next question: if one user only gets about 200 tokens a second, how do servers produce thousands? They read the weights once and produce a token for **many users in the same step**. That is [batching](03-batching.md), and it is why serving one user per GPU is so wasteful.
+Real life is slower. But then how do companies get *thousands* a second from one GPU?
 
-## The words for measuring it
+Simple trick: flip through the rulebook **once**, and write the next word for **many people** during that one trip. That's [batching](03-batching.md).
 
-- **TTFT** (time to first token): queue wait plus prefill.
-- **ITL** (inter-token latency), also called **TPOT**: the gap between tokens while streaming. TPOT is usually the per-request average, while ITL looks at individual gaps, so ITL reveals freezes that TPOT hides.
-- **End-to-end latency:** roughly TTFT + ITL × (output tokens − 1).
-- **Throughput:** total tokens per second across everyone.
-- **p99:** 99% of requests were at least this good. An average can look fine while 1 in 100 users suffers.
-- **Goodput:** requests per second that met your latency target. Throughput counts answers that arrived too late to matter. Goodput doesn't.
+## The words people use for speed
 
-## Check yourself
+You'll hear these all the time:
 
-**Why does doubling the answer length hurt more than doubling a short prompt?** Prompt tokens are processed together. Answer tokens each need another full step.
+- **TTFT** (time to first token): how long until the first word shows up.
+- **ITL** (inter-token latency): the gap between one word and the next.
+- **TPOT** (time per output token): the average of those gaps. An average can hide a sudden freeze. ITL shows it.
+- **Throughput:** total words per second, for everyone added together.
+- **p99:** 99 out of 100 people got at least this speed. It tells you about the unlucky ones. An average hides them.
+- **Goodput:** how many people a second got an answer *fast enough to be useful*. An answer that comes after the person has left doesn't count.
 
-**A 20,000-token prompt with a one-word answer is slow. Would a faster decode help?** No. Almost all the time is prefill or queueing.
+## Quick check
 
-**Next:** [Concept 2: memory and the KV cache](02-memory-and-kv-cache.md)
+**Why is a long answer slower than a long question?** The question is read all at once. The answer is written one word at a time.
+
+**You send 20,000 tokens and want a one-word answer. It's slow. Would faster writing help?** No. Nearly all the time goes on reading, or on waiting in line.
+
+**Next:** [the desk fills up](02-memory-and-kv-cache.md)

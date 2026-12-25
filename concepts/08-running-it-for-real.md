@@ -1,68 +1,69 @@
-# Concept 8: running it for real
+# 8. The stuff that wakes you up at night
 
-The original post stops at distributed inference. This is what it leaves out, and what usually wakes people up at night.
+The post that started all this stops at "use many GPUs". Here's what it leaves out. It's also what goes wrong most often in real life.
 
-## A complete system
+## The whole thing in one picture
 
 ```mermaid
 flowchart TD
-    U["Users"] --> G["Gateway<br/>identity, token limits, priority"]
-    G --> RC{"Answer already saved?"}
-    RC -->|yes| Q["Reply at once"]
-    RC -->|no| RT["Router<br/>load and prefix aware"]
-    RT -->|normal| A["Model servers"]
-    RT -->|overloaded| F["Smaller model<br/>or an honest 'busy' reply"]
-    A --> M["Metrics and traces"]
-    A --> E["Sampled quality checks"]
-    M --> AL["Alerts"]
-    M --> AS["Autoscaler<br/>adds or removes servers"]
+    U["People"] --> G["Front door<br/>who are you, and<br/>are you over your limit?"]
+    G --> RC{"Did we already<br/>answer this?"}
+    RC -->|yes| Q["Send the saved answer"]
+    RC -->|no| RT["Who's the best<br/>helper for this?"]
+    RT -->|normal day| A["AI servers"]
+    RT -->|too busy| F["A smaller model, or<br/>'sorry, try again soon'"]
+    A --> M["Keep an eye<br/>on the numbers"]
+    A --> E["Spot-check<br/>the answers"]
+    M --> AL["Wake someone up<br/>if it's bad"]
+    M --> AS["Add or remove<br/>servers"]
 ```
 
-## Overload: refuse early, on purpose
+## When too many people come
 
-Accepting everything feels generous and fails everybody. In order:
+Letting everybody in feels kind. But then everyone waits forever and nobody's happy. So:
 
-1. **Limit by tokens, not requests.** One request may be 100 tokens or 100,000.
-2. **Cap the queue** and reply "busy" at once with a time to retry.
-3. **Protect what matters.** Live chat goes before background jobs.
-4. **Reduce quality on purpose:** shorter answers, a smaller model, fewer optional steps.
-5. **Cancel abandoned work.** If the user closes the tab, stop generating.
+1. **Limit by amount of text, not number of messages.** One message can be ten words or a whole book.
+2. **Keep the line short.** When it's full, say "we're busy, try in 10 seconds" straight away.
+3. **Important things first.** A person waiting in a chat goes before a background job.
+4. **Do a bit less.** Shorter answers, or a smaller model, until things calm down.
+5. **Stop when they leave.** If someone closes the tab, stop writing their answer.
 
-## Retries can turn a wobble into an outage
+## "Try again" can break everything
 
-If every client retries three times, a brief slowdown can become up to four times the traffic at the worst moment. Wait longer after each failure, **add randomness** so clients don't return together, cap total retries, and retry in one layer only.
+Your server has a slow moment. Every app gets an error and tries again. And again. And again. Now you have four times the traffic at the worst possible time. You did this to yourself.
 
-## What to watch
+So: wait a bit longer before each new try, make the wait **random** so they don't all come back together, and give up after a few.
 
-These are vLLM's metric names. Other engines have equivalents.
+## What to keep an eye on
 
-| Question | Metric |
+These are the names vLLM uses. Other tools have similar ones.
+
+| What you want to know | Where to look |
 |---|---|
-| Are people waiting? | `vllm:num_requests_waiting`, `vllm:request_queue_time_seconds` |
-| Slow to start? | `vllm:time_to_first_token_seconds` |
-| Slow or jumpy streaming? | `vllm:inter_token_latency_seconds` |
-| Is memory full? | `vllm:kv_cache_usage_perc` |
-| Is work being repeated? | `vllm:num_preemptions` |
-| Is prefix caching working? | `vllm:prefix_cache_hits` ÷ `vllm:prefix_cache_queries` |
+| Are people waiting in line? | `vllm:num_requests_waiting`, `vllm:request_queue_time_seconds` |
+| Is it slow to start? | `vllm:time_to_first_token_seconds` |
+| Are words slow or jerky? | `vllm:inter_token_latency_seconds` |
+| Is the desk full? | `vllm:kv_cache_usage_perc` |
+| Are we throwing away work? | `vllm:num_preemptions` |
+| Are shared notes being used? | `vllm:prefix_cache_hits` ÷ `vllm:prefix_cache_queries` |
 
-**GPU utilization is a poor guide.** The common figure means "something was running during this period", not "the GPU was working efficiently". One user can show close to 100%.
+**Don't trust "GPU usage: 100%".** It usually just means *something* was running. One person can make it show 100%. It's like saying a bus is "in use" because the engine is on.
 
-Also measure at the client. Server metrics can't see the network, or a gateway holding back your stream.
+And check the speed from the *user's* side too. Your server can't see their bad connection.
 
-## Cost
+## What it really costs
 
-```
-cost per million tokens = GPU price per hour ÷ (tokens per second × 3,600 × share of time busy) × 1,000,000
-```
+A GPU costs the same per hour whether it's busy or bored. Say it's $2.50 an hour and writes 5,000 tokens a second (both numbers are made up for the example):
 
-With an assumed $2.50 per hour and 5,000 tokens per second:
-- busy 100% of the time: **$0.14** per million tokens
-- busy 20% of the time: **$0.69** per million tokens
+- Busy all the time: **$0.14** for a million tokens
+- Busy 20% of the time: **$0.69** for a million tokens
 
-Same hardware, five times the price. Idle time is often your biggest cost.
+Same GPU, five times the price. A GPU sitting around doing nothing is often your biggest cost.
 
-## Quality is a production metric
+## Are the answers still good?
 
-Every optimization is a chance to make answers quietly worse. Keep a fixed set of real tasks with known good results. Run it before every change to the model, precision, engine or prompt. See [Scenario 13](../scenarios/13-faster-but-worse.md).
+Every speed trick is a chance to quietly make the answers worse. And nobody gets an alarm for "slightly wrong".
+
+So keep a set of real questions where you know the right answers. Run it before *every* change. [Scenario 13](../scenarios/13-faster-but-worse.md) shows what happens if you don't.
 
 **Next:** pick [a scenario](../README.md#the-scenarios).

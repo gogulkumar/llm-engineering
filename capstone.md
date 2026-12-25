@@ -1,27 +1,33 @@
-# Capstone: replace my assumptions with your measurements
+# The final project: try it on a real GPU
 
-Everything so far can be learned by reading. **This is the part that shows you can do it.** I haven't run it on a GPU, so there are no sample results here. The results have to be yours.
+You can learn everything so far by reading. **This is the part that proves you can do it.**
 
-**You need:** one rented GPU with 24 GB or more, for a few hours. Check the hourly price first, set a spending alert, and **delete the machine when finished**.
+I couldn't run this myself, because I had no GPU. So there are no results here to copy. They have to be yours.
 
-## Step 1: predict (before renting)
+**You need:** one rented GPU with at least 24 GB, for a few hours. Check the hourly price, set a spending alert, and **switch it off when you're done**. People forget, and it's painful.
 
-Write these down for Llama 3.1 8B in 16-bit, or a similar open model:
+## Step 1: guess first
 
-1. KV cache per token, from the model's `config.json`.
-2. How many 1,500-token conversations fit on your GPU.
-3. The decode ceiling for one user: memory bandwidth ÷ weight size.
+Before you rent anything, write down your guesses for Llama 3.1 8B:
 
-## Step 2: serve
+1. How much space do the notes take for each token? (Use the numbers in the model's `config.json`.)
+2. How many 1,500-token chats will fit on your GPU?
+3. How fast could one person's answer possibly be? (GPU memory speed ÷ model size.)
+
+Don't skip this. Being wrong is where the learning is.
+
+## Step 2: start it up
 
 ```bash
 uv pip install vllm
 vllm serve meta-llama/Llama-3.1-8B-Instruct --max-model-len 8192
 ```
 
-This model needs its licence accepted on Hugging Face. Any similar open model works too. Find `GPU KV cache size` in the startup log and compare it with prediction 2. **Explain the difference.**
+You need to accept this model's licence on Hugging Face first. Any similar free model is fine too.
 
-## Step 3: find the breaking point
+When it starts, look for a line with `GPU KV cache size`. That's how many tokens of notes fit. Compare it with guess 2. **Were you off? Work out why.**
+
+## Step 3: push it until it breaks
 
 ```bash
 for rate in 1 2 4 8 16 32; do
@@ -33,29 +39,35 @@ for rate in 1 2 4 8 16 32; do
 done
 ```
 
-Each round sends about a minute of traffic. Plot p99 first-token time against request rate. Find where the line bends. State your capacity as a sentence: *"One GPU handles X requests per second with p99 first token under Y seconds."* Compare "one user" speed with prediction 3 by adding `--max-concurrency 1`.
+This sends 1 message a second for about a minute, then 2, then 4, and so on. Draw a simple chart: messages per second along the bottom, unlucky wait for the first word (p99) up the side. It'll stay flat, then shoot up. That bend is your limit.
 
-If a command fails, check `vllm bench serve --help`, because options change between versions.
+Then finish this sentence: *"One GPU can handle ___ messages a second, with the first word in under ___ seconds."*
 
-## Step 4: three experiments
+To check guess 3, run it once with `--max-concurrency 1`, which means one person at a time.
 
-Predict, change **one** thing, measure, explain.
+If a command doesn't work, try `vllm bench serve --help`. The options change now and then.
 
-1. **Prefix caching:** compare a shared long prefix with random prompts. For the comparison, look at `--no-enable-prefix-caching` and `--random-prefix-len`.
-2. **Chunk size:** `--max-num-batched-tokens` at 1024 and 16384, with a few very long prompts mixed in. Watch p99 token gap and first-token time.
-3. **Quantization:** an 8-bit version of the model. Measure speed, memory **and** accuracy on 200 or more questions you can score automatically.
+## Step 4: three small experiments
+
+For each one: guess, change **one** thing, measure, explain.
+
+1. **Shared notes.** Give every message the same long beginning, then try fully random ones. Look at `--random-prefix-len` and `--no-enable-prefix-caching`.
+2. **Small or big bites.** Try `--max-num-batched-tokens` at 1024, then 16384, with a few very long messages mixed in. Do the words freeze?
+3. **Smaller model.** Try an 8-bit version. Is it faster? How much space did you get back? And is it still *right*, on 200 or more questions you can check automatically?
 
 ## Step 5: write one page
 
-- The goal, the workload and the exact hardware and versions
-- Prediction against result, **including the ones you got wrong**
-- Capacity and cost per million tokens
+- What you tried, and on what machine
+- What you guessed, and what happened. **Include the ones you got wrong**
+- How much one GPU can do, and what a million tokens costs
 - What you'd try next
 
-Put your measured speeds into `labs/capacity.py` with `--prefill-tps` and `--decode-tps`, and redo the 100,000-user answer.
+Then put your real speeds into `labs/capacity.py` using `--prefill-tps` and `--decode-tps`, and do the 100,000-user question again with your own numbers.
 
-> "I predicted 60 and measured 41, because I'd ignored..." will impress an experienced interviewer more than a perfect chart.
+> "I guessed 60, I got 41, and here's what I'd missed..."
 
-## What this won't do
+Say that in an interview and people will lean in. A perfect chart won't do that.
 
-It won't get you a job by itself. Inference teams also look for strong general engineering, and some roles need GPU programming or distributed systems depth. A good next step is a small, useful contribution to an open-source engine: a reproducible bug report, a documentation fix or a benchmark.
+## A straight answer about jobs
+
+This won't get you hired on its own. These teams also want strong all-round engineers, and some jobs need deep GPU skills. A good next step is helping one of the free projects: a clear bug report, a fix to the docs, a useful test. Small is fine. Real is what counts.

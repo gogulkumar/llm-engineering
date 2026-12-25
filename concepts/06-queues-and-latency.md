@@ -1,57 +1,55 @@
-# Concept 6: queues, and why 90% busy feels broken
+# 6. Why "90% busy" already feels broken
 
-Arjun's dashboard says the system is at 90% capacity. "Ten percent spare," he says. Maya: "At 90%, you're already in trouble."
+Arjun looks at his dashboard. "We're at 90%. So we have 10% to spare."
 
-## Little's law: the most useful formula here
+"At 90%," says Maya, "you're already in trouble."
+
+## One tiny formula worth knowing
+
+Think of a café. 10 people walk in every minute, and each stays 5 minutes. How many are inside at any moment? 50.
 
 ```
-requests running at once = requests arriving per second × seconds each one takes
+people inside = people arriving × how long each one stays
 ```
 
-1,667 requests per second × 10 seconds = about 16,700 running. It works for any stable system, and it tells you something practical: **make each answer twice as fast and half as many are running at once**, so you need half the KV memory.
+That's called **Little's law**. For our AI server: 1,667 messages a second × 10 seconds each = about 16,700 being answered at any moment.
 
-## Waiting grows slowly, then suddenly
+It also tells you something useful. Make each answer twice as fast, and only half as many people are inside at once. So you need half the desk space.
 
-Requests arrive in clumps. A nearly full system has no gaps in which to catch up. For the simplest queue model, average waiting time is proportional to `busy ÷ (1 − busy)`:
+## Queues are fine, fine, fine, then awful
 
-| How busy | Relative wait |
-|---|---|
-| 50% | 1 |
-| 80% | 4 |
-| 90% | 9 |
-| 95% | 19 |
-| 99% | 99 |
+Think of a supermarket checkout. When it's half busy, you walk straight up. When it's nearly always busy, one slow customer makes a line, and there's never a quiet moment for the line to clear.
 
 ```text
-busy   relative wait
-50%    #
-60%    ##
-70%    ##
-80%    ####
-85%    ######
-90%    #########
-95%    ###################
+how busy   how long you wait
+50%        #
+60%        ##
+70%        ##
+80%        ####
+85%        ######
+90%        #########
+95%        ###################
 ```
 
-A real LLM server runs many requests at once, so its curve differs, but the bend is the same. Going from 80% to 90% busy doesn't add 10% more waiting. Here it more than doubles it.
+Going from 80% to 90% busy sounds like a small step. The wait more than doubles. (This comes from the simplest queue maths. A real AI server won't match exactly, but the shape is the same.)
 
-**Above 100%, there is no steady state.** The queue grows for as long as the overload lasts, and then has to drain.
+**And above 100%?** People arrive faster than you can serve them. The line just keeps growing until fewer people come.
 
-## What to do about it
+## So what do you do?
 
-- **Leave room.** Decide your normal load from the latency target, not from what the hardware can survive.
-- **Limit the queue.** A request that has waited 40 seconds may belong to someone who has already left.
-- **Separate different kinds of work.** One lane for 200-token chats and another for 20,000-token documents.
-- **Look at p99, not the average.** Queue trouble shows up in the slowest requests first.
+- **Leave some room.** Don't plan to run at 95%.
+- **Don't let the line get endless.** Someone who's waited 40 seconds has probably left.
+- **Have an express lane.** Don't make someone with one apple wait behind three full trolleys.
+- **Look at the unlucky people, not the average.** Trouble shows up there first.
 
-## Two ways to load-test, one of them misleading
+## The test that fools you
 
-**Closed loop:** 50 pretend users each wait for an answer before sending again. When the server slows, *they slow down too*, which hides the overload.
+Say you test with 50 pretend users. Each one waits for their answer before asking again. When your server slows down, *they slow down too*. So everything looks fine. This is called a **closed-loop** test.
 
-**Open loop:** requests arrive at a fixed rate whatever happens, as with the public internet. This finds the point where the system falls over. In `vllm bench serve`, use `--request-rate`, and raise it step by step.
+Real people don't work like that. New ones keep arriving no matter how slow you are. So test that way: send messages at a steady pace, whatever happens, and slowly turn it up until something breaks. That's an **open-loop** test. In vLLM's testing tool, the setting is `--request-rate`.
 
-## Check yourself
+## Quick check
 
-**Throughput is flat but latency keeps climbing as you add load. What has happened?** You passed capacity. Extra requests are only making the queue longer.
+**You send more traffic. Words per second stays the same, but waiting keeps going up. What happened?** You've hit the ceiling. The extra people are just standing in line.
 
-**Next:** [Concept 7: many GPUs](07-many-gpus.md)
+**Next:** [okay, now we can buy more GPUs](07-many-gpus.md)

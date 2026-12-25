@@ -1,54 +1,59 @@
 # Scenario 6: five times the traffic in twenty seconds
 
-**Product:** a sports app that explains what just happened.
-**Lesson:** autoscaling can't save you from a spike. Saying no can.
+**The app:** a football app that explains what just happened on the pitch.
+**What you'll learn:** in a sudden rush, new servers come too late. Saying "no" nicely works.
 
-## The situation
+## What happened
 
-A goal is scored. Traffic jumps from 6 to 30 requests per second for 20 seconds. Forty seconds after traffic is back to normal, people still wait about 25 seconds for a first word.
+GOAL! Everybody asks "what happened?" at once. Traffic jumps from 6 questions a second to 30, for 20 seconds. Then it's back to normal. But 40 seconds later, people are *still* waiting about 25 seconds for a first word.
 
-**Arjun's first answer:** "Turn on autoscaling."
+**Arjun's first answer:** "Turn on autoscaling. It adds servers when we're busy."
 
-## Walk through it
+*Stop here. Would that have saved him?*
 
-**1. Clarify.** How long is the spike, and how fast must answers be? 20 seconds, and useless after a few seconds.
+## Let's work it out
 
-**2. Count.** 600 requests arrive in 20 seconds. The GPU handles far fewer. A new server takes minutes: get a machine, download the image, load 16 GB of weights, warm up.
+**What are we really asking?** How long is the rush? 20 seconds. How long will a fan wait? A few seconds, then they'll just watch the replay.
 
-**3. Find the limit.** Queue time. The new server arrives after the spike is over.
+**How much work is it?** 600 questions in 20 seconds, far more than one GPU can handle.
+
+**What runs out first?** Time. Look at what a new server has to do before it can help:
 
 ```text
 seconds       0        30        60        90       120       150       180
               |---------|---------|---------|---------|---------|---------|
-traffic       [spike]
-autoscaler    [ notices ][  gets a machine  ][ loads model and warms up   ][ready]
+the rush      [ GOAL ]
+new server    [ notices ][  finds a machine  ][ loads the model, warms up  ][ready]
 ```
 
-(Timings are illustrative. Measure your own.)
+(These times are made up, but "a few minutes" is common.) Help arrives when the party's over.
 
-**4. Fix.** From `python labs/batching_sim.py spike`, 960 requests in total:
+**What's the cheapest fix?** Keep the line short, and turn people away when it's full. From the simulator (`python labs/batching_sim.py spike`), with 960 questions in total:
 
-| | Good answers (first token within 2 s) | First token, median | Refused |
+| | Got a quick answer (under 2 s) | Usual wait | Turned away |
 |---|---|---|---|
-| Accept everything | 160 | 25.50 s | 0 |
-| Queue limited to 30 | **400** | 0.18 s | 381 |
+| Let everyone in | 160 people | 25.5 s | 0 |
+| Keep the line to 30 | **400 people** | 0.18 s | 381 |
 
-Refusing 381 people served **2.5 times as many** well. With an endless queue, the GPU worked hard on answers nobody was waiting for any more. It even produced *more tokens per second* (2,218 against 1,747), which is why throughput alone misleads.
+Read that again. By saying no to 381 people, we made **2.5 times more people happy**. When everyone was let in, the GPU worked itself to death writing answers for people who had already given up.
 
-A tighter queue would help further: p99 is still 6 seconds for those accepted.
+Here's a trap for you: the "let everyone in" version wrote *more words per second*. If that's the only number on your dashboard, the disaster looks like a success.
 
-Then, for this product:
-1. **Everyone asks the same thing.** Generate one explanation of the goal and send it to all. The best fix here isn't about GPUs at all.
-2. Make refusal kind: a short prepared message, a smaller model, or "try again in 10 seconds".
-3. Match schedules are known, so add servers *before* kick-off.
-4. Keep some spare capacity, and keep weights on local disk so servers start sooner.
+(It's still not perfect. The unluckiest people who got in waited 6 seconds. A shorter line would help.)
 
-**5. The cost.** Some users are refused. Spare servers cost money while idle. Decide this with the product owner before the match.
+But wait. Think about this app. **Everyone is asking the same question about the same goal!** So write *one* answer and send it to everyone. The best fix here has nothing to do with GPUs.
 
-**6. Prove it.** Goodput during a replayed spike, and how long recovery takes.
+Then:
+- Make "no" friendly: a short ready-made message, or "try again in 10 seconds".
+- You know when the match starts. Add servers *before* kick-off.
+- Keep a bit of spare room all the time.
 
-## If they push further
+**What do we give up?** Some fans get turned away. And spare servers cost money when nothing's happening. Agree on this with your boss *before* the match, not during it.
 
-**"What should trigger autoscaling?"** Waiting requests and KV usage. GPU utilization is near 100% at normal load too, so it says little.
+**How will we know it worked?** Replay the same rush. Count how many people got a *quick* answer, and how soon things went back to normal.
 
-**"Refused users all press retry."** Then you've scheduled a second spike. Ask clients to wait a *random* time.
+## If they keep asking
+
+**"When should new servers be added?"** When the line grows or the desk fills up. Not when "GPU usage" is high. That's nearly always high.
+
+**"Everyone you turned away presses 'try again'."** Then you've just booked a second rush. Tell each app to wait a *random* number of seconds.

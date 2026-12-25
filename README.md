@@ -1,80 +1,84 @@
-# LLM inference, taught through situations
+# How AI apps really work, told as stories
 
-You can build apps on LLM APIs. Then someone asks what happens at 100,000 users, or why answers freeze mid-sentence, or why the bill doubled, and "add more servers" is all you have.
+You can build an app with an AI API. Then someone asks: "What happens with 100,000 users?" Or: "Why does it freeze in the middle of a sentence?" Or: "Why did our bill double?" And all you have is "um, add more servers?"
 
-This course fixes that. You follow **Arjun**, who builds on LLM APIs and has just failed an interview, and **Maya**, who runs inference systems. Each scenario is a different product with a different problem. You see Arjun's first answer, why it breaks, and how to work out a better one.
+This course fixes that, in plain English.
 
-**You need:** basic Python and some experience with LLM APIs. No GPU knowledge.
+You'll follow **Arjun**, who builds AI apps and just failed an interview, and his friend **Maya**, who runs AI systems for a living. In every story something goes wrong. Arjun gives a quick answer. It doesn't work. Then they figure it out together.
 
-## How to use it
+**What you need:** a little Python, and some experience using an AI API. You don't need to know anything about GPUs.
 
-1. Read [the method](00-the-method.md). Six steps, used everywhere.
-2. Pick a scenario. **Stop after "Arjun's first answer" and write down your own.** If you only read, it will feel clear and you won't be able to repeat it.
-3. Follow links to a concept when you need it.
-4. Change the numbers in a lab and predict the result first.
-5. Test yourself with [the practice questions](practice.md), then do [the capstone](capstone.md).
+**About the technical words:** you do need them, because interviewers use them. But here you always get the simple idea first, and the fancy name after.
+
+## How to use this
+
+1. Read [how to answer a scary question](00-the-method.md). It's short, and everything else uses it.
+2. Pick a story. **When it says "Stop here", stop, and write your own answer.** If you just read, you'll nod along, and then go blank when someone asks you.
+3. Don't get something? Click through to the lesson that explains it.
+4. Play with the little programs. Guess what will happen before you press Enter.
+5. Try the [practice questions](practice.md) out loud. Then do [the final project](capstone.md).
 
 ```mermaid
 flowchart LR
-    M["The method"] --> S["A scenario"]
-    S -->|"unknown idea"| C["A concept"]
+    M["Six questions<br/>to ask"] --> S["A story"]
+    S -->|"what does that mean?"| C["A lesson"]
     C --> S
-    S --> L["A lab"]
-    L --> P["Practice questions"]
-    P --> K["Capstone:<br/>a real GPU"]
+    S --> L["Play with<br/>a program"]
+    L --> P["Practice<br/>out loud"]
+    P --> K["Try it on<br/>a real GPU"]
 ```
 
 ## The scenarios
 
-They stand alone, so start with whichever is closest to your work.
+Read them in any order. Start with the one that sounds most like your life.
 
-| # | Situation | What really runs out |
+| # | The story | What really ran out |
 |---|---|---|
-| 1 | [The app worked until people used it](scenarios/01-api-rate-limits.md) | Provider's token limit |
-| 2 | [100,000 users, the interview question](scenarios/02-hundred-thousand-users.md) | Compute, after memory looked like the answer |
-| 3 | [One long document freezes everyone's chat](scenarios/03-long-documents-freeze-chat.md) | Turns on the GPU |
-| 4 | [Answers stall as conversations grow](scenarios/04-memory-runs-out.md) | KV cache memory |
-| 5 | [The agent that re-reads its manual](scenarios/05-agent-with-a-huge-prompt.md) | Compute, wasted on repeats |
+| 1 | [The app worked until people used it](scenarios/01-api-rate-limits.md) | The AI company's limit |
+| 2 | [100,000 users, the interview question](scenarios/02-hundred-thousand-users.md) | Speed, when it looked like space |
+| 3 | [One long document freezes everyone's chat](scenarios/03-long-documents-freeze-chat.md) | Patience: everyone shares one GPU |
+| 4 | [Answers stall as conversations grow](scenarios/04-memory-runs-out.md) | Space for people's chats |
+| 5 | [The helper who re-reads the manual every time](scenarios/05-agent-with-a-huge-prompt.md) | Speed, wasted on reading the same thing |
 | 6 | [Five times the traffic in 20 seconds](scenarios/06-traffic-spike.md) | Time |
-| 7 | [The 70B model that won't fit](scenarios/07-model-does-not-fit.md) | GPU memory |
-| 8 | [Ten million documents by morning](scenarios/08-overnight-batch.md) | Throughput |
-| 9 | [The voice assistant with awkward silences](scenarios/09-voice-assistant.md) | Time to first sound |
+| 7 | [The big model that won't fit](scenarios/07-model-does-not-fit.md) | Space for the model, then the people |
+| 8 | [Ten million tickets by morning](scenarios/08-overnight-batch.md) | Hours in the night |
+| 9 | [The phone assistant with awkward silences](scenarios/09-voice-assistant.md) | The caller's patience |
 | 10 | [The bill doubled, the users didn't](scenarios/10-bill-doubled.md) | Money |
 | 11 | [GPU at 100%, everyone unhappy](scenarios/11-gpu-at-100-percent.md) | Five different things |
-| 12 | [One server dies and takes the rest](scenarios/12-one-server-dies.md) | Spare capacity |
+| 12 | [One server dies and takes the rest](scenarios/12-one-server-dies.md) | Breathing room |
 | 13 | [Twice as fast, and quietly wrong](scenarios/13-faster-but-worse.md) | Trust |
-| 14 | [Should we run our own model?](scenarios/14-api-or-own-gpus.md) | Usage |
+| 14 | [Should we run our own model?](scenarios/14-api-or-own-gpus.md) | Work to do |
 
-## The concepts
+## The lessons
 
-1. [What happens inside one call](concepts/01-inside-one-call.md)
-2. [GPU memory and the KV cache](concepts/02-memory-and-kv-cache.md)
-3. [Batching: static, continuous, chunked](concepts/03-batching.md)
-4. [PagedAttention and prefix caching](concepts/04-paging-and-prefix-caching.md)
-5. [FlashAttention, quantization, speculative decoding](concepts/05-making-one-gpu-faster.md)
-6. [Queues and latency](concepts/06-queues-and-latency.md)
-7. [Many GPUs](concepts/07-many-gpus.md)
-8. [Running it for real](concepts/08-running-it-for-real.md)
+1. [What happens when you press Enter](concepts/01-inside-one-call.md)
+2. [The desk fills up: memory and the KV cache](concepts/02-memory-and-kv-cache.md)
+3. [Helping many people at once: batching](concepts/03-batching.md)
+4. [Stop wasting desk space: paging and shared notes](concepts/04-paging-and-prefix-caching.md)
+5. [Three famous speed tricks](concepts/05-making-one-gpu-faster.md)
+6. [Why "90% busy" already feels broken](concepts/06-queues-and-latency.md)
+7. [Okay, now we can buy more GPUs](concepts/07-many-gpus.md)
+8. [The stuff that wakes you up at night](concepts/08-running-it-for-real.md)
 
-Also: [reading guide](reading-guide.md) for vLLM, SGLang, TensorRT-LLM and the papers, and a [glossary](glossary.md).
+Also: [what to read next](reading-guide.md), and [every technical word in plain English](glossary.md).
 
-## The labs
+## The little programs
 
-They run on a laptop, without a GPU. Only the KV cache lab and the tests need `pip install numpy pytest`.
+They run on any laptop. No GPU needed. For the second one and the tests, first run `pip install numpy pytest`.
 
 ```bash
-python labs/capacity.py        # users → GPUs
-python labs/kv_cache.py        # same answer, far less work
-python labs/paging.py          # why reserving the maximum wastes memory
-python labs/batching_sim.py    # five serving experiments
+python labs/capacity.py        # how many GPUs do I need?
+python labs/kv_cache.py        # why taking notes helps so much
+python labs/paging.py          # the table-for-40 problem
+python labs/batching_sim.py    # five pretend servers to play with
 python -m pytest labs
 ```
 
-## How far to trust the numbers
+## Can you trust the numbers?
 
-- **Exact arithmetic:** memory sizes and KV cache calculations.
-- **Simulated:** results from `batching_sim.py`. It uses a simple formula for GPU speed. Trust which option wins and why, not the exact values.
-- **Assumed:** GPU speeds such as 10,000 tokens per second, and all prices. They're marked as assumptions.
-- **Invented:** Arjun, Maya and the products.
+- **Real maths:** how much space models and chats take up.
+- **From a pretend server:** the results from `batching_sim.py`. Trust *which way wins and why*, not the exact numbers.
+- **Guesses:** GPU speeds like "10,000 tokens a second", and all the prices. I say so each time.
+- **Made up:** Arjun, Maya and their apps.
 
-Engines change quickly. Settings and metric names were checked against the vLLM docs and source in December 2026.
+These tools change fast. I checked settings and names against vLLM's own docs and code in December 2026.

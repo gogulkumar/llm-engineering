@@ -1,67 +1,68 @@
-# Concept 5: FlashAttention, quantization and speculative decoding
+# 5. Three famous speed tricks
 
-Three famous tricks. Each attacks a **different** limit, and using one on the wrong limit does nothing.
+You'll hear these three names everywhere. People throw them around as if they all do the same thing. They don't. Each one fixes a different problem, and using the wrong one does nothing.
 
 ```mermaid
 flowchart TD
-    Q{"What is the problem?"} -->|"Attention over long text is slow"| F["FlashAttention<br/>move less data"]
-    Q -->|"Weights too big or too slow to read"| Z["Quantization<br/>smaller numbers"]
-    Q -->|"One user's words come too slowly"| S["Speculative decoding<br/>several tokens per step"]
+    Q{"What's the problem?"} -->|"Reading long text is slow"| F["FlashAttention<br/>less walking around"]
+    Q -->|"The model is too big"| Z["Quantization<br/>a smaller rulebook"]
+    Q -->|"One person's words<br/>come too slowly"| S["Speculative decoding<br/>guess ahead, then check"]
 ```
 
-## FlashAttention: same maths, less travel
+## FlashAttention: stop walking to the storeroom
 
-Standard attention builds a table comparing every token with every other token. For 10,000 tokens, that is 100 million entries. The GPU spends much of its time moving this table between its large main memory and its small, very fast on-chip memory.
+To understand text, the model compares every word with every other word. For 10,000 words that's 100 million comparisons.
 
-[FlashAttention](https://arxiv.org/abs/2205.14135) works through the table in small tiles that fit in fast memory. It never writes the full table to main memory.
+A GPU has a big storeroom (slower) and a tiny workbench (super fast). The old way wrote all 100 million results out to the storeroom, then went back to fetch them. Lots of walking.
 
-- The result is **exact**, not an approximation (apart from ordinary rounding).
-- Extra memory grows in line with length instead of with its square.
-- The arithmetic **still grows with the square** of the length. It is faster, not free.
-- It helps most when processing many tokens at once: training and prefill.
+[FlashAttention](https://arxiv.org/abs/2205.14135) does a small square at a time, right on the workbench, and never stores the giant table.
 
-You will rarely implement it. Serving engines already include it or similar kernels. In an interview, the point to make is *"it reduces memory movement, not the amount of arithmetic"*.
+- The answer is **the same**. It isn't a shortcut that loses quality.
+- The amount of maths is **the same too**. It just stops wasting time moving things around.
+- So very long text is still a lot of work. Double the words, and you still get four times the comparisons.
 
-## FlashAttention or PagedAttention?
+You'll almost never build this yourself. It's already inside the tools. If asked, say: *"It cuts down on moving data, not on the maths."*
 
-They are often confused because of the names. **FlashAttention** is about *how attention is computed*. **PagedAttention** is about *how the KV cache is stored*. Servers use both.
+**Don't mix it up with PagedAttention.** The names sound alike. FlashAttention is about *doing the maths*. PagedAttention is about *storing the notes*. You use both.
 
-## Quantization: smaller numbers
+## Quantization: a smaller rulebook
 
-Store weights with fewer bits.
+The rulebook is billions of numbers. Do they all need so many digits? Instead of 3.14159, maybe 3.1 will do. Fewer digits, smaller book.
 
-| Format | 8B weights | 70B weights |
+| Digits kept | 8B model | 70B model |
 |---|---|---|
-| 16-bit | 16 GB | 141 GB |
+| 16-bit (normal) | 16 GB | 141 GB |
 | 8-bit | 8 GB | 71 GB |
 | 4-bit | about 4 GB | about 35 GB |
 
-(4-bit formats need a little extra for scaling values.)
+You get two wins: more desk space for notes, and a thinner book is quicker to flip through.
 
-It leaves more room for KV cache, and decode can speed up because there are fewer bytes to read. **The cost is accuracy**, and the damage is uneven: general chat may look fine while maths, code or less common languages suffer. Test on your own task. Lower precision is also not automatically faster, because the hardware needs good support for that format.
+**What you give up is some accuracy.** The tricky part is that the damage is uneven. Chatting may seem perfect while maths, code or less common languages get worse. So test it on *your* job, not on "hello, how are you?"
 
-## Speculative decoding: guess, then check
+## Speculative decoding: finish my sentence
 
-A cheap **draft** guesses several next tokens. The large model checks them all in one step and keeps the correct ones, up to the first mistake.
+You know when a friend finishes your sentence, and you just say "yes, exactly"? That's this.
+
+A small, quick model guesses the next few words. The big model checks them all in one go. It keeps the right ones and drops the rest from the first mistake on.
 
 ```mermaid
 flowchart LR
-    D["Draft guesses:<br/>the cat sat on"] --> V["Large model checks<br/>all 4 in one step"]
-    V --> R["Accepts: the cat sat<br/>Rejects: on"]
-    R --> N["Adds its own token: beside<br/>4 tokens from 1 large step"]
+    D["Small model guesses:<br/>the cat sat on"] --> V["Big model checks<br/>all 4 at once"]
+    V --> R["Right: the cat sat<br/>Wrong: on"]
+    R --> N["Big model adds: beside<br/>4 words in one go"]
     N --> D
 ```
 
-Checking four tokens costs little more than producing one when the GPU is waiting on memory. With the standard method, the output follows the same distribution as the large model alone. Some faster variants relax this, so check which one you're using.
+Why is that faster? Checking four words takes one trip through the rulebook. Writing four words takes four trips.
 
-If each guess is accepted with probability *a*, and you draft *k* tokens, the expected tokens per large step are `(1 − a^(k+1)) ÷ (1 − a)`. With a = 0.7 and k = 4, that's about 2.8. The real speedup is smaller, because drafting takes time too.
+If the guesses are right 70% of the time and you guess 4 ahead, you get about 2.8 words per trip. The real gain is smaller, because guessing takes some time too. In its normal form, it doesn't make the answers any worse.
 
-**When it disappoints:** under heavy load. A full batch already uses the spare compute, so rejected guesses are wasted work. vLLM's docs position it for low to medium request rates. It is a **latency** tool first.
+**When it lets you down: when you're busy.** If the GPU is already full of people, there's no spare time to waste on wrong guesses. It's best for making *one person's* answer fast when things are fairly quiet.
 
-## Check yourself
+## Quick check
 
-**First token is slow on long prompts. Speculative decoding?** No. That is prefill. Try prefix caching or shorter prompts.
+**The first word is slow because messages are long. Would speculative decoding help?** No, that's a reading problem. Try shared notes or shorter messages.
 
-**Which of the three can change your model's answers?** Quantization. The other two, in standard form, preserve them.
+**Which of the three can change your answers?** Quantization.
 
-**Next:** [Concept 6: queues](06-queues-and-latency.md)
+**Next:** [why "90% busy" already feels broken](06-queues-and-latency.md)

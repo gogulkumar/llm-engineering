@@ -1,64 +1,70 @@
-# Concept 3: batching, from static to continuous to chunked
+# 3. Helping many people at once: batching
 
-Arjun's first server handles one request at a time. The GPU reads 16 GB of weights to make one token for one person. "You're driving a bus with one passenger," says Maya.
+Arjun's first server helps one person at a time. The helper flips through the entire rulebook to write one word for one person.
 
-## Static batching: the bus leaves full and returns together
+"You're driving a bus with one passenger," says Maya.
 
-Collect several requests and run them together. The weights are read once and everyone gets a token. But answers have different lengths. The bus can't take new passengers until the *longest* trip ends, so finished seats stay empty.
+## First try: fill the bus
 
-## Continuous batching: get on and off at any stop
+Take several people together. One flip through the rulebook, and everyone gets their next word. That's **static batching**.
 
-Decode runs in steps, so the scheduler can change the group **at every step**. A finished request leaves immediately and a waiting one takes its place. This was introduced as *iteration-level scheduling* in the Orca paper. TensorRT-LLM calls it *in-flight batching*.
+The problem: nobody new can get on until the *longest* trip is over. Someone wanted a two-word answer? They're done, but their seat stays empty while the person next to them gets an essay.
+
+## Better: get on and off at every stop
+
+After every single word, check: is anyone finished? Let them off. Is anyone waiting? Let them on. That's **continuous batching**. NVIDIA calls it *in-flight batching*. Same thing.
 
 ```text
-One GPU with two slots. Each letter is one step of work for that request.
+One GPU with two seats. Each letter is one step of work for that person.
 
 step                1  2  3  4  5  6  7  8
-STATIC      slot 1  A  A  .  .  .  .  .  .     finished seat stays empty
-            slot 2  B  B  B  B  B  B  B  B     C and D wait until step 9
+STATIC      seat 1  A  A  .  .  .  .  .  .     empty, but nobody can sit here
+            seat 2  B  B  B  B  B  B  B  B     C and D wait until step 9
 
-CONTINUOUS  slot 1  A  A  C  C  C  C  D  D     C takes the seat at step 3
-            slot 2  B  B  B  B  B  B  B  B
+CONTINUOUS  seat 1  A  A  C  C  C  C  D  D     C sits down right away
+            seat 2  B  B  B  B  B  B  B  B
 ```
 
-From `python labs/batching_sim.py batching` (a simplified simulation, not a real GPU):
+I ran a pretend version of this (`python labs/batching_sim.py batching`). It's a simple simulation, not a real GPU:
 
-| | First token, median | First token, p99 | Longest freeze mid-answer | Tokens/s |
+| | Usual wait for first word | Unlucky wait (p99) | Longest freeze mid-answer | Words per second |
 |---|---|---|---|---|
 | Static | 5.92 s | 11.12 s | 11 ms | 1,777 |
 | Continuous | 0.05 s | 0.15 s | **481 ms** | 2,104 |
 
-Continuous wins almost everywhere. But look at the freeze column: it got *worse*. New arrivals have to be prefilled, and in this version everyone else stops while that happens.
+Huge win. But look at the freeze column. It got *worse*. Why?
 
-## Chunked prefill: don't let one reader stop the bus
+Because when someone new gets on, the helper has to stop and read their message. While that happens, everyone else waits.
 
-If a 15,000-token document arrives, its prefill holds up every answer in progress. **Chunked prefill** cuts it into pieces and mixes each piece with ongoing decodes.
+## Better still: read long messages in small bites
+
+Now imagine someone gets on with a 15,000-token document. The whole bus stops while the helper reads it.
+
+The fix is common sense. Read a bit of the document. Write one word for everybody. Read a bit more. Write another word for everybody. That's **chunked prefill**.
 
 ```mermaid
 flowchart TD
-    S["Start of a step<br/>budget: 512 tokens"] --> D["Give each running answer 1 token first"]
-    D --> R{"Budget left?"}
-    R -->|yes| C["Fill it with a piece of a waiting prompt"]
-    R -->|no| X["Run the step"]
+    S["Start a new round"] --> D["First, one word<br/>for everyone already going"]
+    D --> R{"Any time left<br/>this round?"}
+    R -->|yes| C["Read a bite of<br/>a waiting message"]
+    R -->|no| X["End the round"]
     C --> X
     X --> S
 ```
 
-vLLM works this way by default where it can: it schedules decodes first, then fills the remaining budget (`max_num_batched_tokens`) with prefill.
+vLLM, a popular free AI server, already does this when it can. The size of the bite is a setting called `max_num_batched_tokens`:
 
-- **Smaller budget:** smoother streaming, but slower first tokens for long prompts.
-- **Larger budget:** faster first tokens and usually better throughput, but bumpier streaming.
+- **Small bites:** words flow smoothly, but long documents take longer to start.
+- **Big bites:** documents start sooner, but everyone else's words come out jerky.
 
-[Scenario 3](../scenarios/03-long-documents-freeze-chat.md) shows this, plus a surprise: chunking alone doesn't stop short chats *queueing behind* the document.
+There's a surprise waiting in [Scenario 3](../scenarios/03-long-documents-freeze-chat.md): small bites stop the freezing, but they *don't* stop short messages getting stuck in line behind a long one.
 
-## Bigger batches are not free
+## So just keep adding people?
 
-As the batch grows, throughput rises and then flattens, while each user's stream slows down. There is no single best batch size, only the best one **for your latency target**.
+No. A fuller bus moves more people in total, but each person's ride gets slower. And at some point there's no desk space left for notes. There's no perfect number. It depends on how fast each person needs to be served.
 
-## Check yourself
+## Quick check
 
-**Your traffic is 1,000 requests with identical lengths, all available at once. How much does continuous batching help?** Much less. Its advantage comes from varied lengths and staggered arrivals.
+**A thousand requests, all the same length, all ready at once. Does continuous batching help much?** Not much. It shines when people arrive at different times and want different lengths, which is real life.
 
-**What ends the growth of a batch?** Usually KV memory or your latency target.
-
-**Next:** [Concept 4: paging and prefix caching](04-paging-and-prefix-caching.md)
+**Next:** [stop wasting desk space](04-paging-and-prefix-caching.md)

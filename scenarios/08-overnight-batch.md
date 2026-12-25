@@ -1,55 +1,57 @@
-# Scenario 8: ten million documents by morning
+# Scenario 8: ten million tickets by morning
 
-**Product:** tag 10 million support tickets before 8 a.m.
-**Lesson:** when nobody is waiting, almost every rule flips.
+**The job:** label 10 million old support tickets before 8 a.m.
+**What you'll learn:** when nobody's waiting, nearly all the rules flip.
 
-## The situation
+## What happened
 
-Arjun reuses his chat setup: small batches, low latency, 200 parallel calls. After 12 hours it's 9% done. Then it crashes and starts again from zero.
+Arjun uses the same setup as his chat app. Twelve hours later it's 9% done. Then it crashes. And starts again from zero.
 
-**Arjun's first answer:** "More parallel calls."
+**Arjun's first answer:** "Send more at the same time."
 
-## Walk through it
+*Stop here. What's different about this job?*
 
-**1. Clarify.** Does anyone care when *one* document finishes? No. Only when the last one does. So latency is irrelevant and **throughput** is everything.
+## Let's work it out
 
-**2. Count.** 1,500 tokens in, 150 out, each. At an assumed 10,000 tokens per second per GPU for both:
+**What are we really asking?** Does anyone care when *one* ticket is done? No. Only when the *last* one is. Chat is like a taxi: go now, go fast. This is like a cargo ship: fill it right up, and nobody minds if one box is slow.
+
+**How much work is it?** Each ticket is 1,500 tokens in and 150 out. If one GPU handles 10,000 tokens a second (a guess):
 
 ```
-10M × 1,650 tokens ÷ 10,000 = 1,650,000 GPU-seconds ≈ 458 GPU-hours
-In 12 hours: about 39 GPUs
+10 million × 1,650 tokens ÷ 10,000 = 1,650,000 seconds ≈ 458 hours on one GPU
+To finish in 12 hours: about 39 GPUs
 ```
 
-**3. Find the limit.** Compute, and mostly prefill: 91% of the tokens are input. Of the 1,500 input tokens, 1,000 are the same tagging instructions.
+**What runs out first?** GPU time, and nearly all of it goes on *reading*. Of the 1,500 tokens in each ticket, 1,000 are the same labelling instructions. Read ten million times.
 
-**4. Fix.**
+**What's the cheapest fix?**
 
 ```mermaid
 flowchart LR
-    D[("10M tickets")] --> F["Remove duplicates,<br/>rules handle easy ones"]
-    F --> Q["Work queue<br/>small shards"]
-    Q --> W1["GPU worker<br/>large batches"]
-    Q --> W2["GPU worker<br/>large batches"]
-    W1 & W2 --> R[("Results saved<br/>per ticket ID")]
-    R -->|"unfinished shards"| Q
+    D[("10 million<br/>tickets")] --> F["Throw out repeats.<br/>Simple rules do<br/>the easy ones"]
+    F --> Q["To-do list,<br/>in small piles"]
+    Q --> W1["GPU, packed full"]
+    Q --> W2["GPU, packed full"]
+    W1 & W2 --> R[("Save each<br/>result")]
+    R -->|"pile not finished?"| Q
 ```
 
-1. **Put the shared instructions first** and cache them. Work falls to about 181 GPU-hours, or **16 GPUs** instead of 39.
-2. **Skip work:** remove duplicates and let simple rules handle obvious tickets.
-3. **Try a small model.** Tagging may not need a large one. Check on a labelled sample.
-4. **Large batches.** Keep the queue full. Don't tune for first-token time.
-5. **Shorten the output.** `{"tag":"billing"}` instead of a paragraph.
-6. **Save as you go.** Small shards, results stored by ticket ID, so repeating a shard is harmless.
-7. **Use interruptible machines.** They're cheaper, and step 6 makes interruptions harmless.
+1. **Read the instructions once.** Put them first so they can be reused. That alone takes you from 39 GPUs to **16**.
+2. **Skip what you can.** Throw out repeats. A ticket that says only "refund please" doesn't need AI.
+3. **Try a small model.** Labelling is an easy job. Check a sample.
+4. **Pack the GPU full.** Nobody's watching the first word appear.
+5. **Ask for short answers.** Just `billing`, not a paragraph about why.
+6. **Save as you go.** Work in small piles. If it crashes, you redo one pile, not the whole night.
+7. **Rent the cheap machines** that can be taken away at any time. Because of step 6, that no longer hurts.
 
-If you use an API, look at its batch option: usually cheaper, in return for slower delivery.
+Using a company's API instead? Ask about their "batch" option. It's usually cheaper if you can wait.
 
-**5. The cost.** Individual results may take hours to appear. This setup would be awful for chat, so don't share a server without strict priorities.
+**What do we give up?** Any single ticket might take hours. This setup would be awful for chat, so don't mix the two.
 
-**6. Prove it.** Run 10,000 tickets first. Check quality, measure tokens per second, *then* calculate the full run. Never discover a prompt bug at ticket 9 million.
+**How will we know it worked?** Do 10,000 first. Read some results. Time it. *Then* plan the full run. You don't want to find a mistake in your prompt at ticket nine million.
 
-## If they push further
+## If they keep asking
 
-**"One shard keeps crashing."** Probably one bad document. Retry a few times, set it aside, and continue.
+**"One pile keeps crashing."** There's probably one weird ticket in it. Try a few times, put it aside, and move on.
 
-**"Can it use the chat servers at night?"** Yes, it's a good way to fill idle GPUs, if chat can push batch work out immediately.
+**"Can we use the chat GPUs at night?"** Great idea, they're bored anyway. Just make sure real people always go first.

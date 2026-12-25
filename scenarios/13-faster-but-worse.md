@@ -1,54 +1,56 @@
 # Scenario 13: twice as fast, and quietly wrong
 
-**Product:** an assistant that turns questions into SQL.
-**Lesson:** speed is easy to see. Damage to quality isn't.
+**The app:** you ask a question in plain English, and it writes the database query (SQL) for you.
+**What you'll learn:** everyone notices speed. Nobody notices wrong answers, until it's too late.
 
-## The situation
+## What happened
 
-Arjun moves to a 4-bit model on a new engine. It's twice as fast. Everyone celebrates. Three weeks later, a customer finds that reports have been wrong since the change.
+Arjun switches to a much smaller version of the model, on new software. Twice as fast! High fives all round. Three weeks later a customer calls: "Our reports have been wrong all month."
 
-**Arjun's first answer:** "I tried ten questions. They looked fine."
+**Arjun's first answer:** "But I tried ten questions. They all looked fine."
 
-## Walk through it
+*Stop here. Is ten enough?*
 
-**1. Clarify.** What changed? Precision *and* engine, together. That was the first mistake: two suspects.
+## Let's work it out
 
-**2. Count.** Suppose the error rate went from 4% to 8%. Ten test questions have a 43% chance of showing *no* error at 8%. **"Ten looked fine" is close to a coin flip.**
+**What are we really asking?** What changed? *Two* things at once: the model size and the software. So now there are two suspects. That was the first mistake.
 
-To separate 4% from 8% reliably you need hundreds of examples, ideally the *same* ones on both versions.
+**How much work is it?** Say it used to get 4 in 100 wrong, and now it's 8 in 100. Twice as bad! What's the chance that ten test questions show no mistake at all? About **43%**. Nearly a coin flip.
 
-**3. Find the limit.** Not the GPU: the lack of a test. And check these before blaming quantization, because they're common and easier to fix:
+So "I tried ten and they looked fine" tells you almost nothing. You need hundreds of questions, and the *same* ones on the old and the new version.
 
-| Suspect | How to check |
+**What runs out first?** Trust. And don't blame the smaller model straight away. Check the boring things first, because they're common and easy to fix:
+
+| Could it be... | How to check |
 |---|---|
-| Different chat template or special tokens | Compare the exact token IDs sent |
-| Different default temperature or stop rules | Set them all explicitly |
-| Input silently shortened | Log token counts in and out |
-| Quantization | Run the 16-bit model on the *new* engine |
+| The message gets wrapped a bit differently before the AI sees it | Compare exactly what each version receives |
+| Different default settings | Set every one yourself |
+| Long messages quietly get cut off | Count what goes in |
+| The smaller model really is worse | Run the *full-size* model on the *new* software. If that's fine, it's the model |
 
-**4. Fix.**
+**What's the cheapest fix?** Make it hard to ship something bad:
 
 ```mermaid
-flowchart LR
-    C["Change one thing"] --> O["Fixed test set<br/>old vs new"]
-    O -->|worse| X["Reject"]
-    O -->|"as good"| S["Shadow: copy real traffic,<br/>don't show results"]
-    S --> K["Small share of users"]
-    K -->|"quality or speed drops"| X
-    K -->|good| A["Everyone"]
-    A --> M["Keep sampling"]
+flowchart TD
+    C["Change ONE thing"] --> O["Same questions,<br/>old and new"]
+    O -->|worse| X["Don't ship it"]
+    O -->|"just as good"| S["Run it quietly on real questions.<br/>Users don't see it"]
+    S --> K["Give it to a few people"]
+    K -->|"something's off"| X
+    K -->|good| A["Give it to everyone"]
+    A --> M["Keep checking"]
 ```
 
-For SQL there is an excellent test: **run the query and compare the results**. Use objective checks like that wherever possible. Where another model must judge, check that judge against people first.
+For this app there's a beautiful test: **run both queries and see if you get the same data.** No opinions needed. Look for a test like that in your own app.
 
-If 4-bit is the culprit, options are 8-bit, a better 4-bit method, leaving sensitive layers at higher precision, or sending hard questions to the full model.
+And if the smaller model really is the problem? Try a slightly bigger version, or send only the hard questions to the full-size one.
 
-**5. The cost.** Testing slows each release by hours or days. Compare that with three weeks of wrong reports.
+**What do we give up?** Each release takes a few hours or days longer. Compare that with three weeks of wrong reports.
 
-**6. Prove it.** Release only if quality stays within an agreed margin **and** speed improves. Break the results down by type: an average can hide that all the *multi-table* queries broke.
+**How will we know it worked?** It's faster *and* just as correct. Check each *type* of question too. The average can look fine while every complicated question is broken.
 
-## If they push further
+## If they keep asking
 
-**"Outputs differ slightly between runs, even at temperature 0. A bug?"** Often not. Batch composition changes the order of floating-point arithmetic, and close calls can flip. Compare *correctness*, not exact text.
+**"The same question gives slightly different wording each time, even with randomness turned off. Is that a bug?"** Often it isn't. Tiny rounding differences can tip the AI from one word to another. Ask "is it right?", not "is it identical?"
 
-**"Does speculative decoding need this test too?"** In theory the standard form preserves the output distribution. In practice, test it: implementations have bugs and some variants are deliberately approximate.
+**"Guessing ahead doesn't change the answers. Do I still test it?"** Yes. On paper it doesn't. But software has bugs, and some versions cut corners on purpose.

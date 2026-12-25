@@ -1,26 +1,28 @@
-# Concept 2: GPU memory and the KV cache
+# 2. The desk fills up: memory and the KV cache
 
-"If decode makes one token at a time," Arjun asks, "does the model re-read the whole conversation for every word?"
+"Hang on," says Arjun. "If it writes one word at a time, does it read the whole chat again for every word?"
 
-"It would," says Maya, "if we let it forget."
+"It would," says Maya. "Unless it takes notes."
 
-## The problem the cache solves
+## Taking notes
 
-In attention, each token produces a **key** ("what I contain") and a **value** ("what I contribute"). A new token compares its **query** ("what I'm looking for") with the keys of all earlier tokens. The keys and values of old tokens don't change when new tokens arrive, so we keep them. That is the **KV cache**.
+As the helper reads each word, it jots down a note: what this word is about, and what it adds. When writing the next word, it looks at the notes. No need to read everything again.
+
+Those notes are the **KV cache**. K and V stand for *key* and *value*, the two parts of each note. "Cache" just means "saved so we don't redo it".
 
 ```mermaid
 flowchart LR
-    subgraph without["Without a cache: step 4"]
-        A1["Recompute token 1"] --> A4["Token 4"]
-        A2["Recompute token 2"] --> A4
-        A3["Recompute token 3"] --> A4
+    subgraph without["Without notes"]
+        A1["Read word 1 again"] --> A4["Write word 4"]
+        A2["Read word 2 again"] --> A4
+        A3["Read word 3 again"] --> A4
     end
-    subgraph with["With a cache: step 4"]
-        B1[("Saved K and V<br/>for tokens 1 to 3")] --> B4["Compute token 4 only"]
+    subgraph with["With notes"]
+        B1[("Notes on<br/>words 1 to 3")] --> B4["Write word 4"]
     end
 ```
 
-`python labs/kv_cache.py` runs a tiny attention layer both ways, with a 200-token prompt and 100 output tokens:
+How much does it help? Run `python labs/kv_cache.py`. It's a tiny toy model that reads 200 words and writes 100, both ways:
 
 ```
 same outputs:             True
@@ -28,51 +30,55 @@ K/V computed, no cache:   24,950
 K/V computed, with cache: 299
 ```
 
-The answers are identical, with 83 times fewer key and value calculations. No serious server runs without it. The cache doesn't make decode free, though: each new token still reads all the saved keys and values.
+Exactly the same answer, with 83 times fewer notes to write. Every serious AI server does this.
 
-## The bill: speed is paid for with memory
+It's not magic, though. The helper still has to *look over* all the notes for each new word.
+
+## The catch: notes take up desk space
+
+Every word of every open chat needs a note. How big is one? For Llama 3.1 8B:
 
 ```
-KV bytes per token = 2 (K and V) × layers × KV heads × head size × bytes per number
+2 (K and V) × 32 layers × 8 heads × 128 numbers × 2 bytes = 131,072 bytes
 ```
 
-For Llama 3.1 8B: `2 × 32 × 8 × 128 × 2 = 131,072 bytes`, or 128 KiB **for every token of every active conversation**.
+You don't have to memorise that. Those numbers come from the model's settings file. Just remember the result: **about 128 KB for every token**. It sounds tiny. It isn't:
 
-| Conversation length | KV cache, 8B | KV cache, 70B |
+| How long the chat is | Notes, 8B model | Notes, 70B model |
 |---|---|---|
 | 1,000 tokens | 0.13 GB | 0.33 GB |
 | 2,000 tokens | 0.26 GB | 0.66 GB |
 | 20,000 tokens | 2.6 GB | 6.6 GB |
 | 128,000 tokens | 16.8 GB | 41.9 GB |
 
-At 128,000 tokens, one user's conversation takes more memory than the whole 8B model.
+Look at the last row. One person's very long chat takes more space than the whole 8B model.
 
-## Where 80 GB goes
+## Where an 80 GB desk goes
 
 ```mermaid
 flowchart LR
-    G["80 GB GPU"] --> W["Weights: 16 GB<br/>fixed"]
-    G --> O["Working space: about 8 GB<br/>assumed"]
-    G --> K["KV cache: about 56 GB<br/>grows with users and length"]
-    K --> N["213 conversations<br/>of 2,000 tokens"]
+    G["80 GB desk"] --> W["Rulebook: 16 GB<br/>never changes"]
+    G --> O["Elbow room: about 8 GB<br/>my guess"]
+    G --> K["Notes: about 56 GB<br/>grows with every word"]
+    K --> N["Room for 213 chats<br/>of 2,000 tokens"]
 ```
 
-This changes how you think about capacity. The question is not just "does the model fit?" but **"how much room is left after it fits?"** That remaining space decides how many people you can serve at once.
+This is the big idea on this page. Most people ask, "Does the model fit?" The better question is: **"After the model fits, how much desk is left?"** That leftover space decides how many people you can help at once.
 
-## Ways to shrink it
+## How to save desk space
 
-- **Hold fewer tokens:** trim history and cap context length.
-- **Share tokens:** store a common prefix once. See [Concept 4](04-paging-and-prefix-caching.md).
-- **Choose a model with fewer KV heads:** grouped-query attention shares KV heads between query heads. Llama 3.1 8B has 32 query heads but only 8 KV heads, so its cache is a quarter of what it would otherwise be.
-- **Use fewer bytes per number:** quantize the cache, then check quality.
-- **Move it out:** copy idle conversations to CPU memory or disk. Bringing them back takes time, so this pays off only when loading beats recomputing.
+- **Keep shorter chats.** Drop or shorten old messages.
+- **Share notes.** If everyone's chat starts the same way, keep one copy. More in [lesson 4](04-paging-and-prefix-caching.md).
+- **Pick a model with smaller notes.** Models differ a lot here. Check before you choose.
+- **Write smaller.** Store the notes with fewer digits. Then check the answers are still good.
+- **Use a side table.** Move notes for quiet chats to cheaper memory, and bring them back when the person returns.
 
-This formula covers standard attention. Models with sliding-window, latent or hybrid attention store less, so check the model's config before you calculate.
+Some newer models take notes differently and need less space. So check your model's settings before you trust this sum.
 
-## Check yourself
+## Quick check
 
-**Does quantizing the weights to 8 bits halve the KV cache?** No. They are separate. It frees 8 GB on the 8B model, which raises the count from 213 to 244 conversations. Useful, but far from double.
+**If I shrink the rulebook to half its size, do the notes shrink too?** No, they're separate things. You just get 8 GB of desk back. That takes you from 213 chats to 244. Nice, but not double.
 
-**Why does an idle chat cost nothing on the GPU?** Once an answer finishes, its cache can be evicted. The cost returns as prefill when the user comes back.
+**Someone's app is open but they aren't typing. Are they using GPU space?** They don't have to be. Once an answer is finished, their notes can be thrown away. The price is reading the chat again when they come back.
 
-**Next:** [Concept 3: batching](03-batching.md)
+**Next:** [helping many people at once](03-batching.md)

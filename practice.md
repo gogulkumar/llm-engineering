@@ -1,71 +1,81 @@
 # Practice questions
 
-Take five minutes each, speaking aloud, before opening the answer. Use the [six steps](00-the-method.md).
+Take five minutes for each one. **Say your answer out loud**, as if someone's sitting across from you. Then open the answer.
 
-Score yourself out of 6: did you **clarify**, **count**, **name the limit**, **start with the cheapest fix**, **state its cost**, and **say how you'd prove it**? Most people skip the last two.
+Give yourself a point for each of [the six questions](00-the-method.md) you covered:
+- Did you ask what they really mean?
+- Did you do some rough maths?
+- Did you say what runs out first?
+- Did you start with the cheapest fix?
+- Did you say what you'd give up?
+- Did you say how you'd check?
 
-### 1. A colleague wants to reserve the full 128,000-token context for every request on an 8B model. What do you say?
+Most people forget the last two.
+
+### 1. A teammate wants to reserve space for a full 128,000-token chat for every user, on the 8B model. What do you say?
 <details><summary>Answer</summary>
 
-At 128 KiB per token that's 16.8 GB each, so an 80 GB GPU serves three people. Use paging to hold only what is used, and set a lower maximum based on real lengths. **Cost:** some long requests are refused. **Proof:** the actual length distribution and KV usage.
+"That's 16.8 GB per person. We'd fit three people on a GPU!" Hand out space bit by bit instead, and set a sensible maximum. **You give up:** a few very long chats. **Check:** how long are people's chats really?
 </details>
 
-### 2. Time to first token doubled overnight. Traffic and prompt lengths are unchanged.
+### 2. The first word takes twice as long as yesterday. Same number of users, same message length.
 <details><summary>Answer</summary>
 
-Suspect the prefix cache hit rate. Did somebody deploy a prompt with a timestamp or user name near the top, or change routing? Check hits ÷ queries around the deployment, then queue time. **Proof:** roll back the prompt and see whether it recovers.
+I'd bet the saved notes stopped working. Did someone put the time or the user's name at the top of the prompt yesterday? Or start sending people to different servers? Look at how often notes were reused, before and after. **Check:** undo the change and see if it recovers.
 </details>
 
-### 3. You enable speculative decoding. It's faster in testing and slower in production.
+### 3. You turn on "guessing ahead" (speculative decoding). Faster in testing, slower with real users. Why?
 <details><summary>Answer</summary>
 
-Testing had one user. In production, full batches already use the spare compute, so rejected guesses take work away from others. The draft may also guess poorly on real text, so check the acceptance rate. Enable it only at low load, or on a separate low-latency group.
+In testing you had one user and lots of spare time. With real users the GPU is packed, so every wrong guess steals time from somebody else. The guesses may also be worse on real questions. Only use it when it's quiet, or on separate GPUs for people who need speed.
 </details>
 
-### 4. A model has 60 layers, 4 KV heads, head size 128, and 16-bit values. How much KV cache do 100 conversations of 8,000 tokens need?
+### 4. A bit of maths. A model has 60 layers, 4 KV heads, 128 numbers each, 2 bytes per number. How much space do 100 chats of 8,000 tokens need?
 <details><summary>Answer</summary>
 
-`2 × 60 × 4 × 128 × 2 = 122,880` bytes per token. × 8,000 = 0.98 GB each. × 100 = **98 GB**. That's more than one 80 GB GPU before counting weights.
+`2 × 60 × 4 × 128 × 2 = 122,880` bytes for each token. Times 8,000 is about 0.98 GB for each chat. Times 100 is **98 GB**. That's more than an 80 GB GPU, before you've even loaded the model.
 </details>
 
-### 5. Traffic is 20 requests per second and each takes 6 seconds. You speed answers up to 4 seconds. What changes?
+### 5. 20 questions a second come in, and each takes 6 seconds. You get it down to 4. What changes?
 <details><summary>Answer</summary>
 
-Running at once falls from 120 to 80 by Little's law, freeing a third of the KV memory. **But ask how it got faster.** If you did it by using smaller batches, capacity per GPU may have dropped.
+Before: 20 × 6 = 120 going at once. Now: 20 × 4 = 80. So you need a third less space. **But ask how it got faster.** If you did it by helping fewer people at a time, each GPU may now do less in total.
 </details>
 
-### 6. "Let's double the GPUs with tensor parallelism to serve twice the users." The model already fits on one.
+### 6. "Let's split the model over two GPUs so we can help twice as many people." It already fits on one.
 <details><summary>Answer</summary>
 
-Use replicas. They avoid communication costs, scale almost evenly, and fail independently. Tensor parallelism is for a model that doesn't fit or needs faster decode for each user. One exception to raise: two separate copies hold two sets of weights, while one split copy holds one set, leaving more KV room. That matters when weights fill most of the GPU.
+Just make two copies. They don't have to talk to each other, and if one breaks, the other keeps going. Splitting is for a model that's too big, or when each person needs faster words.
+
+One fair point for the other side: two copies means two rulebooks taking up desk space. If the model nearly fills the GPU, splitting leaves more room for people.
 </details>
 
-### 7. Your load test shows perfect latency at 50 users. Production fails at the same average traffic.
+### 7. Your test with 50 users was perfect. Real life falls over with the same amount of traffic.
 <details><summary>Answer</summary>
 
-It was probably a closed-loop test: pretend users wait for answers, so they slow down when the server does. Real traffic doesn't. It also arrives in bursts with varied lengths. Repeat with a fixed arrival rate, real lengths, and p99.
+Your pretend users were too polite. They waited for an answer before asking again, so when the server slowed down, they did too. Real people keep coming, and in bunches. Test again with a steady flow that doesn't slow down, with real message lengths, and look at the unlucky ones.
 </details>
 
-### 8. A PM asks for a 1,000,000-token context option. Your reply?
+### 8. Your boss wants to offer 1,000,000-token chats.
 <details><summary>Answer</summary>
 
-Clarify the job. On the 8B formula that's 131 GB of KV cache for one user, plus very long prefill (and that model doesn't support the length anyway). Ask whether retrieving relevant passages answers as well. If it's truly needed: a model designed for it, a separate server group, its own price, a limit on simultaneous use, and prefix caching for repeated questions on one document.
+"What do people want to do with it?" On the 8B model, that'd be 131 GB of notes for *one person* (and that model can't go that long anyway). Would finding the right few pages work just as well? If they truly need it: a model made for it, its own GPUs, its own price, and a limit on how many at once.
 </details>
 
-### 9. Every optimization is on. The system is still too slow and there's no budget.
+### 9. You've tried every trick. It's still too slow, and there's no money.
 <details><summary>Answer</summary>
 
-Do less. Answer common questions from a cache, shorten outputs, send easy requests to a smaller model, move non-urgent work to quiet hours, and decide who gets refused at peak. Then show the business the remaining choice: speed, quality or money.
+Do less. Save common answers. Write shorter ones. Send easy questions to a small model. Do the non-urgent stuff at night. Decide who gets turned away when it's busy. Then tell your boss honestly: faster, better or cheaper. We can't have all three.
 </details>
 
-### 10. Design a coding assistant for 10,000 developers. (30 minutes)
-<details><summary>What a strong answer covers</summary>
+### 10. The big one: design an AI coding helper for 10,000 developers. (Take 30 minutes.)
+<details><summary>What a good answer has in it</summary>
 
-- **Splits it in two:** completion (tiny, instant, often abandoned) and agent chat (long, costly, repeated prefixes). They shouldn't share a server group.
-- **Counts each:** requests per second, tokens in and out, peak working hours.
-- **Completion:** small model, delay until typing pauses, cancel at once, tight latency target.
-- **Agent:** stable prompt order, prefix caching, conversation routing, step limits, trimmed tool results.
-- **Safety:** code from different companies never shares a cache.
-- **Failure:** what a developer sees when it's overloaded. Completion can just stay silent.
-- **Proof:** accepted suggestions and completed tasks, not only tokens per second.
+- **It's really two apps.** Suggestions while you type: tiny, instant, mostly ignored. And a chat agent: long, slow, expensive. Don't put them on the same GPUs.
+- **Rough maths for each.** How many a second, how much text, and what does Monday at 10 a.m. look like?
+- **Suggestions:** a small model. Wait for a pause in typing. Cancel straight away if they keep typing.
+- **Agent:** keep the start of the prompt the same, reuse notes, send people back to the same server, limit the steps.
+- **Privacy:** two companies' code never shares saved notes.
+- **When it's too busy:** suggestions can just quietly not appear. Nobody gets angry.
+- **How you know it's good:** did people *use* the suggestion? Did the task get done? Not just words per second.
 </details>

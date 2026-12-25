@@ -1,66 +1,80 @@
 # Scenario 2: 100,000 users, the interview question
 
-**Product:** a chat assistant on a self-hosted Llama 3.1 8B.
-**Lesson:** calculate *every* limit and plan around the largest.
+**The app:** a chat assistant. This time the company runs its own model, Llama 3.1 8B.
+**What you'll learn:** check *everything* that could run out, then plan for the worst one.
 
-## The situation
+## What happened
 
-This is the question that beat Arjun. His first answer was "add more servers". How many? He didn't know. **That is the actual problem with the answer.** It isn't wrong, it's empty.
+This is the question that beat Arjun. He said "add more servers". The interviewer could have asked, "How many?" He had no idea.
 
-## Walk through it
+That's the real problem with his answer. It isn't wrong. It's empty.
 
-**1. Clarify.** Suppose the interviewer agrees: 100,000 people with the app open, one message a minute each, 1,500 tokens in, 500 out, finished in 10 seconds.
+*Stop here. Try it yourself first.*
 
-**2. Count.**
+## Let's work it out
+
+**What are we really asking?** Say the interviewer agrees to this: 100,000 people have the app open. Each sends one message a minute. A message has 1,500 tokens going in and 500 coming out. An answer takes 10 seconds.
+
+**How much work is it?**
 
 ```
-100,000 ÷ 60                 ≈ 1,667 requests per second
-1,667 × 10 seconds           ≈ 16,667 running at once
-1,667 × 1,500 tokens in      = 2,500,000 prompt tokens per second
-1,667 × 500 tokens out       ≈ 833,000 output tokens per second
+100,000 people ÷ 60 seconds   ≈ 1,667 messages a second
+1,667 × 10 seconds            ≈ 16,667 answers being written at once
+1,667 × 1,500 tokens          = 2,500,000 tokens to read every second
+1,667 × 500 tokens            ≈ 833,000 tokens to write every second
 ```
 
-**3. Find the limit.** Check memory *and* compute.
+**What runs out first?** Two things could. Check both.
 
-*Memory:* 2,000 tokens × 128 KiB = 0.26 GB each. An 80 GB GPU has about 56 GB for KV cache, so 213 fit. `16,667 ÷ 213` = **79 GPUs**.
+*Desk space.* While the AI writes, it keeps notes on each chat ([the KV cache](../concepts/02-memory-and-kv-cache.md)). Here that's 0.26 GB per chat. An 80 GB GPU has about 56 GB free for notes, so 213 chats fit. `16,667 ÷ 213` = **79 GPUs**.
 
-*Compute:* assume one GPU can read 10,000 prompt tokens or write 10,000 output tokens per second. The two share the GPU, so add them: 250 + 84 = **334 GPUs**.
+Arjun is thrilled. "79!"
 
-Stopping at memory would have left him short by a factor of four. (The 10,000 figures are assumptions. Getting real ones is the [capstone](../capstone.md).)
+"You're not done," says Maya.
+
+*Speed.* Say one GPU can read 10,000 tokens a second, or write 10,000 a second. Reading needs 250 GPUs. Writing needs another 84. That's **334 GPUs**.
+
+If he'd stopped at 79, he'd have been short by four times. (The 10,000 is a guess, by the way. Finding the real number is what [the final project](../capstone.md) is for.)
 
 ```mermaid
 flowchart LR
-    U["100,000 users"] --> R["1,667 requests/s"]
-    R --> M["Memory limit<br/>79 GPUs"]
-    R --> P["Compute limit<br/>334 GPUs"]
-    M & P --> X["Plan around the larger:<br/>334"]
-    X --> Y["70% of prompt tokens reused:<br/>159"]
-    Y --> Z["Add spare capacity:<br/>about 230 at 70% busy"]
+    U["100,000 people"] --> R["1,667 messages<br/>a second"]
+    R --> M["For space:<br/>79 GPUs"]
+    R --> P["For speed:<br/>334 GPUs"]
+    M & P --> X["Plan for the<br/>bigger one: 334"]
+    X --> Y["Stop re-reading<br/>old text: 159"]
+    Y --> Z["Leave some<br/>breathing room:<br/>about 230"]
 ```
 
-**4. Fix, cheapest first.** Prefill is three quarters of the compute, so attack that. In chat, most of each prompt is the system prompt plus history that was already processed. If 70% is reused from cache, compute drops from 334 to **159 GPUs**. That one change saves 175 GPUs. Buying first would have locked in the waste.
+**What's the cheapest fix?** Look at what's eating the time: three quarters of it is *reading*. And in a chat, most of what gets read is stuff the AI has already read: the same instructions, the same earlier messages.
 
-Next: shorter answers, a smaller model for easy messages, better batching. *Then* replicas.
+So keep those notes instead of taking them again ([prefix caching](../concepts/04-paging-and-prefix-caching.md)). If that covers 70% of the reading, you go from 334 GPUs to **159**. That's 175 GPUs you didn't have to buy.
 
-Run it yourself:
+Imagine he'd bought first and thought later.
+
+After that: shorter answers, a smaller model for easy messages, [better batching](../concepts/03-batching.md). *Then* buy.
+
+Try it with your own numbers:
 
 ```bash
 python labs/capacity.py
 python labs/capacity.py --cache-hit 0.7
 ```
 
-**5. The cost.** Reuse needs conversations routed back to the same server, which makes load less even. And 159 GPUs at 100% busy would have terrible queues, so running at 70% means about 230.
+**What do we give up?** The notes live on one server, so each person has to go back to the same one. That makes it harder to spread people evenly. Also, 159 GPUs running flat out would mean terrible lines. To run at a comfortable 70% busy, you need about 230.
 
-**6. Prove it.** Benchmark one GPU with realistic lengths. Replace the assumptions. Watch prefix hit rate, p99 first-token time and queue length.
+**How will we know it worked?** Test one real GPU with realistic messages. Swap the guesses for real numbers. Then watch how often notes get reused, and how long unlucky people wait.
 
-## The answer in one minute
+## The one-minute answer
 
-> "I'd first separate open sessions from running requests. At one message a minute it's about 1,700 requests a second and 17,000 running. On an 8B model, KV memory needs about 80 GPUs, but I'd expect prompt processing to be the tighter limit, perhaps 330 at speeds I'd want to measure. So my first step is prefix caching with session-aware routing, which could halve that. Then continuous batching with chunked prefill for smooth streaming, replicas sized to about 70% busy, and token limits with load shedding for spikes. I'd validate on one GPU before ordering anything."
+Say it in your own words, something like:
 
-## If they push further
+> "First I'd ask if that's people with the app open or people waiting for an answer. If each sends one message a minute, that's about 1,700 a second, and 17,000 being answered at once. On a small model, just holding those chats takes about 80 GPUs. But I think reading the prompts is the bigger problem. That could be over 300, though I'd want to test it. So first I'd stop re-reading the same text, with prefix caching, and send people back to the same server. That could cut it in half. Then I'd add enough copies to stay around 70% busy, and have a plan to turn people away in a rush. And I'd test on one GPU before buying anything."
 
-**"Now they send 128,000-token documents."** One such request needs 16.8 GB, so three fit per GPU. It's a different system: see [Scenario 3](03-long-documents-freeze-chat.md).
+## If they keep asking
 
-**"Answers must take 5 seconds, not 10."** Fewer run at once, so memory need halves. But each user needs double the token speed, so batches must be smaller. Compute per GPU gets worse.
+**"Now they upload 128,000-token documents."** Each one needs 16.8 GB of notes. Only three fit on a GPU. That's a whole different system. See [Scenario 3](03-long-documents-freeze-chat.md).
 
-**"What if all 100,000 press Enter together?"** Average arithmetic no longer applies. That is [Scenario 6](06-traffic-spike.md).
+**"Answers must take 5 seconds, not 10."** Good news: half as many are going at once, so half the space. Bad news: each person needs words twice as fast, so each GPU can help fewer people at a time.
+
+**"What if all 100,000 press Enter at the same moment?"** Then averages don't help you. That's [Scenario 6](06-traffic-spike.md).

@@ -1,32 +1,39 @@
-# Glossary
+# Every technical word, in plain English
 
-| Term | Meaning |
+Remember the picture: a helper at a desk, with a huge rulebook, writing answers one word at a time.
+
+| Word | What it means |
 |---|---|
-| **Batching** | Running several requests in the same GPU step. |
-| **Chunked prefill** | Reading a long prompt in pieces so that other answers continue. |
-| **Continuous batching** | Letting requests join or leave the batch at every step. Also *in-flight batching*. |
-| **Decode** | Writing the answer, one token per step. |
-| **Disaggregated serving** | Prefill and decode on separate GPUs. |
-| **FlashAttention** | Exact attention computed in tiles, to reduce memory movement. |
-| **FP16, FP8** | Number formats using 16 or 8 bits. |
-| **Goodput** | Requests per second that met the latency target. |
-| **ITL** | Inter-token latency: the gap between streamed tokens. |
-| **KV cache** | Saved keys and values for earlier tokens, so they aren't recomputed. |
-| **Little's law** | Running at once = arrival rate × time each takes. |
-| **Load shedding** | Refusing some work so the rest is served well. |
-| **Mixture of experts (MoE)** | A model that uses only some of its weights for each token. |
-| **p99** | 99% of requests were at least this fast. |
-| **PagedAttention** | Storing the KV cache in small blocks that can be anywhere in memory. |
-| **Pipeline parallelism** | Different layers on different GPUs. |
-| **Preemption** | Pausing a request and freeing its memory. |
-| **Prefill** | Reading the prompt before the first token. |
-| **Prefix caching** | Reusing the KV cache of a shared beginning across requests. |
-| **Quantization** | Storing numbers with fewer bits. |
-| **Replica** | A complete, independent copy of the served model. |
-| **SLO** | Service level objective: your target, such as "p99 first token under 1 s". |
-| **Speculative decoding** | A cheap draft guesses tokens and the large model checks them together. |
-| **Tensor parallelism** | Every layer split across GPUs. |
-| **Throughput** | Total tokens or requests per second. |
-| **Token** | A piece of text, often part of a word. |
-| **TPOT** | Time per output token, usually averaged over a request. |
-| **TTFT** | Time to first token. |
+| **Autoscaling** | Adding and removing servers automatically. |
+| **Batching** | Writing the next word for many people in one trip through the rulebook. |
+| **Chunked prefill** | Reading a long message in small bites, so nobody else freezes. |
+| **Continuous batching** | People get on and off the bus at every stop. Also called *in-flight batching*. |
+| **Decode** | Writing the answer, one word at a time. |
+| **Disaggregated serving** | Some GPUs only read, others only write. |
+| **FlashAttention** | Same maths, much less running to the storeroom. |
+| **Goodput** | How many people a second got an answer fast enough to be useful. |
+| **GPU** | The chip that runs the AI. |
+| **Inference** | Using a finished AI model to get answers. (Making the model is called *training*.) |
+| **ITL** | The gap between one word and the next. |
+| **KV cache** | The helper's notes, so it doesn't re-read the chat for every word. |
+| **Latency** | How long you wait. |
+| **Little's law** | People inside = people arriving × how long they stay. |
+| **Load shedding** | Turning some people away so the rest get good service. |
+| **Memory bandwidth** | How fast the GPU can flip through the rulebook. |
+| **Mixture of experts (MoE)** | A model with many specialists, where each word only sees a few. |
+| **p99** | 99 out of 100 people got at least this speed. |
+| **PagedAttention** | Giving out desk space in small pieces, instead of a table for 40. |
+| **Pipeline parallelism** | Splitting the rulebook by chapter between GPUs. |
+| **Preemption** | Kicking someone's notes off the desk because it's full. |
+| **Prefill** | Reading your message, before the first word comes out. |
+| **Prefix caching** | Keeping notes on a shared beginning, so it's only read once. |
+| **Quantization** | Making the rulebook smaller by using fewer digits. |
+| **Replica** | A full copy of the model on another GPU. |
+| **SLO** | The speed you promise, like "first word in under 1 second". |
+| **Speculative decoding** | A small model guesses ahead, and the big one checks. |
+| **Tensor parallelism** | Several GPUs sharing every page of the rulebook. |
+| **Throughput** | Total work done per second, for everyone together. |
+| **Token** | A bit of a word. 1,000 tokens is about 750 words. |
+| **TPOT** | Average time for each word of an answer. |
+| **TTFT** | How long until the first word appears. |
+| **Weights** | The numbers inside the model. The rulebook itself. |

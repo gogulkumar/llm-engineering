@@ -1,71 +1,76 @@
-# Concept 4: PagedAttention and prefix caching
+# 4. Stop wasting desk space: paging and shared notes
 
-## The restaurant that seats everyone at a table for 40
+## The restaurant that gives everyone a table for 40
 
-A request arrives. How much KV memory should it get? You don't know how long the answer will be. The simple approach reserves the maximum, say 8,192 tokens, in one continuous strip. Most requests use a fraction of it, and nobody else can use the rest.
+Someone walks in. How much desk space should you give their notes? You don't know how long the chat will get.
 
-**PagedAttention** borrows an idea from operating systems. Split memory into small blocks and hand them out as needed. A table records where each request's blocks are, so they don't have to sit side by side.
+The old way was to play it safe: reserve space for the longest possible chat. That's like giving every couple a table for 40, just in case. The restaurant is "full" with ten people in it.
+
+The better way: give out **small pieces of space, only when needed**. Need more? Here's another piece. The pieces don't have to be side by side, because a little list says where everyone's pieces are.
+
+That's **PagedAttention**. Your computer has used the same trick for its own memory for decades.
 
 ```mermaid
 flowchart LR
-    subgraph req["What each request sees"]
-        A["Request A<br/>block 0, 1, 2"]
-        B["Request B<br/>block 0, 1"]
-    end
-    T["Block table"]
-    subgraph gpu["Actual GPU memory"]
-        M1["slot 1: A0"]
-        M2["slot 2: B0"]
-        M3["slot 3: A1"]
-        M4["slot 4: B1"]
-        M5["slot 5: A2"]
-        M6["slot 6: free"]
-    end
-    A --> T
-    B --> T
-    T --> M1 & M2 & M3 & M4 & M5
+    A["Asha's chat<br/>needs 3 pieces"] --> T["The list:<br/>who has which piece"]
+    B["Ben's chat<br/>needs 2 pieces"] --> T
+    T --> M1["piece 1: Asha"]
+    T --> M2["piece 2: Ben"]
+    T --> M3["piece 3: Asha"]
+    T --> M4["piece 4: Ben"]
+    T --> M5["piece 5: Asha"]
+    T -.-> M6["piece 6: free"]
 ```
 
-`python labs/paging.py` compares the two with room for 400,000 tokens and mixed request lengths:
+Same desk, both ways (`python labs/paging.py`, with made-up chat lengths):
 
 ```
 reserve max    48 requests fit, 18.0% of KV memory holds real tokens
 paged         244 requests fit, 99.3% of KV memory holds real tokens
 ```
 
-That is a toy with made-up lengths, but the reason is real. The [PagedAttention paper](https://arxiv.org/abs/2309.06180) reports 2 to 4 times higher throughput than the systems it compared against in 2023. Paging is now standard, so don't expect that gain over a modern server.
+Five times more people, on the same desk. The [real paper](https://arxiv.org/abs/2309.06180) from 2023 found 2 to 4 times more work done than the other systems of that time. Today nearly everyone does this, so don't expect that jump if you already use a modern server.
 
-### The catch: you have promised more than you own
+### The catch
 
-Since nobody reserves their maximum, growing answers can fill the memory. Then the scheduler must **preempt**: remove a request, free its blocks, and later recompute it. That user's answer pauses. Occasional preemption is fine. Constant preemption means you are repeating work. See [Scenario 4](../scenarios/04-memory-runs-out.md).
+You've now let in more people than you can hold if *everyone* writes a lot. It's like an airline overselling seats. Usually fine. Sometimes the desk fills up in the middle of someone's answer.
 
-## Prefix caching: blocks can be shared
+Then someone's notes get thrown out, and that person's chat has to be read again later. Their answer pauses. This is called **preemption**. Once in a while is okay. All the time means you're doing the same work twice. That's [Scenario 4](../scenarios/04-memory-runs-out.md).
 
-If two requests begin with the same tokens, the KV blocks for that beginning are identical. Keep them and skip the prefill.
+## Shared notes
+
+Say every chat in your app starts with the same 6,000 tokens of instructions. Why take the same notes again for each person? Take them once, keep them, and let everyone use them.
+
+That's **prefix caching**. "Prefix" just means "the beginning".
 
 ```mermaid
 flowchart LR
-    P["System prompt and tools<br/>6,000 tokens, stored once"] --> U1["User 1's question"]
-    P --> U2["User 2's question"]
-    P --> U3["User 3's question"]
+    P["Your instructions<br/>6,000 tokens<br/>notes taken once"] --> U1["Asha's question"]
+    P --> U2["Ben's question"]
+    P --> U3["Carla's question"]
 ```
 
-**The rule that catches everyone: it must match from the very first token.** vLLM identifies each block by a hash of its own tokens *and the block before it*. Change one early token and every later block is different. SGLang's RadixAttention stores prefixes in a tree instead, but the rule is the same.
+**The one rule that trips everyone up: the beginning has to match exactly, starting from the very first word.** Change one early word and all the notes after it are useless.
 
 ```
-Bad:   [Time: 14:03:22] [system prompt] [tools] [question]   ← nothing after the time matches
-Good:  [system prompt] [tools] [Time: 14:03:22] [question]   ← prompt and tools are reused
+Bad:   [Time: 14:03:22] [instructions] [tools] [question]    ← time changes, so nothing can be reused
+Good:  [instructions] [tools] [Time: 14:03:22] [question]    ← instructions and tools are reused
 ```
 
-Know its limits:
-- It saves **prefill**. It doesn't speed up decode.
-- vLLM reuses only **full blocks**.
-- Each server has its own cache unless you add a shared one, so routing matters.
-- Cached prefixes are evicted when memory is needed.
-- Sharing between customers can leak information through timing: a fast reply reveals that someone already sent that text. vLLM offers a per-request `cache_salt` to keep groups apart.
+Same words, different order, completely different speed.
 
-## Prefix cache or KV cache?
+A few honest limits:
+- It makes **reading** faster. Writing stays the same speed.
+- Each server has its own notes. Send someone to a different server and those notes aren't there.
+- Old notes get thrown out when space is needed.
+- Be careful sharing between different customers. If a reply comes back suspiciously fast, that hints someone else already sent the same text. vLLM has a setting called `cache_salt` to keep customers apart.
 
-People mix these up in interviews. The **KV cache** avoids repeated work *within* one answer. **Prefix caching** keeps KV blocks to avoid repeated work *between* requests. A **response cache** is a third thing: it stores finished answers and skips the model completely.
+## Three things people mix up
 
-**Next:** [Concept 5: making one GPU faster](05-making-one-gpu-faster.md)
+- **KV cache:** notes used *while writing one answer*.
+- **Prefix caching:** keeping those notes for *the next request* that starts the same way.
+- **Response cache:** saving *the finished answer* and skipping the AI completely.
+
+Get these straight and you'll sound better than most people in the interview.
+
+**Next:** [three famous speed tricks](05-making-one-gpu-faster.md)

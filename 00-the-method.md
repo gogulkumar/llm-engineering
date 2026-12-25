@@ -1,60 +1,66 @@
-# The method: from a scary question to an engineering answer
+# How to answer a scary question
 
-> **Interviewer:** "What happens when your application has 100,000 concurrent users?"
+> **Interviewer:** "What happens when your app has 100,000 users at the same time?"
 > **Arjun:** "We'd add more servers."
-> **Interviewer:** "And when inference is the bottleneck?"
+> **Interviewer:** "And if the AI model itself is the slow part?"
 > **Arjun:** "..."
 
-Arjun builds good products on LLM APIs. The interview didn't fail because he lacked a fact. It failed because "add more servers" skips every step between the question and the answer: how much work is there, what runs out first, and what would make it last longer?
+Arjun is good at his job. He builds nice apps using AI APIs. So what went wrong?
 
-After the interview, Arjun asks Maya, who runs inference systems, for help. She doesn't hand him a list of terms. She gives him six steps and says: "Use these on every problem. The terms will arrive when you need them."
+It wasn't a missing fact. It was that he jumped straight to an answer. It's like telling a doctor "my stomach hurts" and hearing "surgery!" You'd want a few questions first.
 
-## The six steps
+After the interview, Arjun calls his friend Maya, who runs AI systems for a living. She doesn't give him a list of words to learn. She gives him six questions to ask, every single time.
+
+## The six questions
 
 ```mermaid
 flowchart TD
-    A["1. Clarify<br/>What does the question really mean?"] --> B["2. Count<br/>Requests, tokens, seconds"]
-    B --> C["3. Find the limit<br/>What runs out first?"]
-    C --> D["4. Fix the cheapest way<br/>Less work, then better use, then more hardware"]
-    D --> E["5. Say the cost<br/>What gets worse?"]
-    E --> F["6. Prove it<br/>Which number should move?"]
-    F -->|"a new limit appears"| C
+    A["1. What are we really asking?"] --> B["2. How much work is it?"]
+    B --> C["3. What runs out first?"]
+    C --> D["4. What's the cheapest fix?"]
+    D --> E["5. What do we give up?"]
+    E --> F["6. How will we know it worked?"]
+    F -->|"something else runs out next"| C
 ```
 
-**1. Clarify.** "Concurrent users" might mean people with a tab open or answers being generated right now. Those can differ by 100 times. Also ask what "good" means: how fast must the first word appear, and how much may it cost?
+**1. What are we really asking?** "100,000 users" could mean 100,000 people with the app open. Or 100,000 people all waiting for an answer this second. Those are wildly different. So ask.
 
-**2. Count.** Turn users into requests per second, tokens per request, and requests running at once. Rough numbers are fine. No numbers is not.
+**2. How much work is it?** Do some rough maths. How many messages a second? How long are they? A rough number is fine. No number is not.
 
-**3. Find the limit.** Something always runs out first. For LLM serving it is nearly always one of these:
+**3. What runs out first?** Something always does. Usually it's one of these:
 
-| What runs out | What users see | Typical cause |
-|---|---|---|
-| Your provider's rate limit | Errors (HTTP 429) | Too many tokens per minute |
-| GPU memory | Waiting, or answers that pause midway | Too many or too long conversations held at once |
-| GPU compute | Slow first word | Too many prompt tokens to read |
-| Memory bandwidth | Slow word-by-word speed | Large model, or too many answers sharing one GPU |
-| Time in the queue | Everything slow at busy times | Arriving work exceeds capacity |
-| Money | Nothing, until the bill comes | Wasted tokens, idle GPUs |
+| What runs out | What people notice |
+|---|---|
+| The limit your AI provider gives you | Error messages |
+| Space on the GPU | Waiting, or answers that stop halfway |
+| Speed at reading long prompts | A long wait before the first word |
+| Speed at writing | Words that come out slowly |
+| Room in the queue | Everything is slow at busy times |
+| Money | Nothing, until the bill comes |
 
-**4. Fix it in this order.** Hardware comes last because it is the slowest and most expensive fix, and it multiplies any waste you already have.
+(A **GPU** is the chip that runs the AI model. It's fast and expensive.)
 
-1. **Do less work:** shorter prompts, reused prefixes, shorter answers, a smaller model.
-2. **Use the hardware better:** batching, paging, quantization, scheduling.
-3. **Add hardware:** more copies, then splitting a model across GPUs.
-4. **Refuse work on purpose:** limits and priorities, so that some users are served well instead of everyone badly.
+**4. What's the cheapest fix?** Go in this order:
 
-**5. Say the cost.** Every fix makes something worse. If you can't name what, you don't understand the fix yet.
+1. **Do less work.** Shorter prompts. Don't redo what you've already done.
+2. **Waste less.** Get more out of the GPU you already have.
+3. **Buy more.** Only now.
+4. **Say no to some people.** Better to serve most people well than everyone badly.
 
-**6. Prove it.** Name the measurement that should move and by roughly how much. Then look for the next limit, because removing one always exposes another.
+Buying comes late because it's slow, it costs a lot, and if you're wasting half your work, you're now paying to waste even more.
+
+**5. What do we give up?** Every fix makes something else a bit worse. If you can't say what, you don't fully understand the fix yet.
+
+**6. How will we know it worked?** Pick a number that should change. Then check it. After that, something new will be the slow part, so go round again.
 
 ## Arjun tries again
 
-> "First, do you mean 100,000 people with the app open, or 100,000 answers generating at once?"
+> "Do you mean 100,000 people with the app open, or 100,000 waiting for an answer right now?"
 >
-> "Say people with the app open."
+> "With the app open."
 >
-> "Then I'll assume one message a minute each. That's about 1,667 requests a second. If an answer takes ten seconds, about 16,700 are running at any moment. On an 8B model, memory alone needs about 79 GPUs, and processing the prompts may need several times that. So before buying anything, I'd check how much of each prompt is repeated..."
+> "Okay. Say each sends one message a minute. That's about 1,667 messages a second. If an answer takes ten seconds, about 16,700 are being written at any moment. For a small model, just holding all those chats in memory takes about 79 GPUs. Reading all the prompts could take a lot more. So before we buy anything, I'd check how much of each prompt is the same every time..."
 
-He hasn't solved it yet. But every sentence gives the interviewer something real to push on. [Scenario 2](scenarios/02-hundred-thousand-users.md) finishes this answer. The other 13 scenarios use the same six steps on completely different problems.
+He's not done. But now every sentence gives the interviewer something to talk about. He finishes this answer in [Scenario 2](scenarios/02-hundred-thousand-users.md).
 
-**Next:** [Concept 1: what happens inside one call](concepts/01-inside-one-call.md), or go straight to [a scenario](README.md#the-scenarios).
+**Next:** [what happens when you press Enter](concepts/01-inside-one-call.md), or jump into [a scenario](README.md#the-scenarios).

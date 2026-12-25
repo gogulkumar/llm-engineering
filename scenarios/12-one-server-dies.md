@@ -1,57 +1,60 @@
 # Scenario 12: one server dies and takes the rest with it
 
-**Product:** a customer-facing assistant on 10 servers.
-**Lesson:** the failure is small. The reaction to it is what causes the outage.
+**The app:** a customer assistant running on 10 servers.
+**What you'll learn:** the small failure isn't what gets you. The panic after it does.
 
-## The situation
+## What happened
 
-One server of ten has a GPU fault. Losing 10% should be survivable. Four minutes later, all ten are failing.
+One of ten servers breaks. That's only 10%, so it should be fine. Four minutes later, all ten are down.
 
-**Arjun's first answer:** "But we had nine left!"
+**Arjun's first answer:** "But we still had nine!"
 
-## Walk through it
+*Stop here. How do you lose all nine?*
 
-**1. Clarify.** How busy were they before? 85%.
+## Let's work it out
 
-**2. Count.**
+Ten people are carrying a heavy table. One lets go. The other nine take more weight. Another one slips. Then another...
+
+**What are we really asking?** How busy were they *before*? 85%.
+
+**How much work is it?**
 
 ```
-10 servers at 85% → 9 servers at 94%
-Relative wait (busy ÷ idle):  5.7 → 17, about three times longer
+10 servers, 85% busy → 9 servers, 94% busy
 ```
 
-Slower answers pass the client's timeout. Clients retry. With just 20% of requests retried: `94% × 1.2 = 113%`. Over 100%, the queue can only grow.
+That sounds okay. But remember [how queues work](../concepts/06-queues-and-latency.md). Going from 85% to 94% makes the wait about **three times longer**.
 
-**3. Find the limit.** Queueing, driven by a loop:
+Now answers are slow. Apps get tired of waiting and ask again. If just 1 in 5 asks again, that's `94% × 1.2 = 113%`. More work than they can do. From here, it only gets worse.
+
+**What runs out first?** Breathing room. And then it feeds itself:
 
 ```mermaid
 flowchart LR
-    A["One server lost"] --> B["Others busier"]
-    B --> C["Answers slower"]
-    C --> D["Clients time out"]
-    D --> E["Clients retry"]
-    E --> B
-    A --> F["Its cached prefixes are gone"]
-    F --> G["More prefill<br/>on the others"]
-    G --> B
+    A["One server dies"] --> B["The others<br/>get busier"]
+    B --> C["Answers<br/>get slower"]
+    C --> D["Apps give up<br/>and ask again"]
+    D --> B
+    A --> F["Its saved notes<br/>are gone too"]
+    F --> B
 ```
 
-There is an LLM-specific twist. The lost server held cached conversations. Those users arrive elsewhere with a *cold cache*, so each request costs more than before, exactly when capacity is lowest. And if the server keeps working on requests whose clients gave up, the retries add to that wasted work.
+See the "saved notes" part? That's special to AI servers. The dead server had notes on people's chats. Those people now land on another server, which has to read their whole chat from the start. More work, at the worst time.
 
-**4. Fix.** Break the loop in several places:
-1. **Keep room for a failure.** To stay under 80% after losing one of ten, run at 72% or less.
-2. **Limit retries:** a small total budget, random delays, one layer only.
-3. **Cap queues** and refuse early.
-4. **Cancel abandoned work.**
-5. **Check health properly.** A server can answer "I'm alive" while its GPU is stuck. Test with a real one-token generation, with a generous time limit so that a *busy* server isn't removed as *dead*. That mistake causes this exact outage.
-6. **Bring it back gently**, since it starts with an empty cache.
+**What's the cheapest fix?** Break the circle, in as many places as you can:
+1. **Leave room for one to die.** To stay under 80% with nine servers, run at 72% with ten.
+2. **Don't retry like crazy.** A few tries, with random waits.
+3. **Keep lines short**, and say no early.
+4. **Stop writing** for people who already gave up.
+5. **Check health properly.** A server can say "I'm fine!" while its GPU is stuck. So ask it to write one real word. But be patient: a *busy* server is slow, not dead. If you remove it for being slow, you've just made this exact disaster happen.
+6. **Bring it back gently.** It has no notes yet, so start it with a few people.
 
-**5. The cost.** Running at 72% instead of 85% needs about 18% more servers. That's the price of surviving a failure.
+**What do we give up?** Money. Running at 72% instead of 85% takes about 18% more servers. That's the price of sleeping at night.
 
-**6. Prove it.** Switch off a server on purpose during a load test. If you never have, you don't know.
+**How will we know it worked?** Turn one off on purpose while testing. If you've never tried it, you're only hoping.
 
-## If they push further
+## If they keep asking
 
-**"What about answers that were half-finished?"** Their state is lost. Either start again, or send the partial text to another server to continue from. If tools were called, make sure retrying can't book or charge twice.
+**"What about answers that were half written?"** The notes are gone. Start again, or give the half answer to another server and let it carry on. And be careful: if the AI was booking something, make sure "again" doesn't book it twice.
 
-**"Each replica is 8 GPUs with tensor parallelism?"** One bad GPU removes all 8. Larger groups mean bigger failures, so keep more spare.
+**"What if each 'server' is 8 GPUs working as a team?"** Then one broken GPU stops all 8. Bigger teams, bigger holes. Keep more spare.

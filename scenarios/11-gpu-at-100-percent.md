@@ -1,55 +1,59 @@
-# Scenario 11: GPU at 100%, and everyone unhappy
+# Scenario 11: the GPU says 100%, and everyone's unhappy
 
-**Product:** any self-hosted model.
-**Lesson:** diagnose before you treat. The same complaint has five different causes.
+**The app:** any app where you run your own model.
+**What you'll learn:** "it's slow" can mean five different things.
 
-## The situation
+## What happened
 
-"It's slow." GPU utilization shows 100%.
+People say, "It's slow." The dashboard says GPU usage is 100%.
 
-**Arjun's first answer:** "It's maxed out. Buy more GPUs."
+**Arjun's first answer:** "It's full! Buy more GPUs."
 
-Maya: "It showed 100% on the day you had one user."
+"It also said 100% when you had one user," says Maya.
 
-That figure usually means *some work was running*, not that the GPU was used well.
+That number usually just means *something was running*. A bus with its engine on is "in use", even with one passenger.
 
-## Walk through it
+*Stop here. What would you check?*
+
+## Let's work it out
+
+Do what a doctor does. Ask where it hurts before writing the prescription.
 
 ```mermaid
 flowchart TD
-    A["It's slow"] --> B{"Slow at the server too,<br/>or only at the client?"}
-    B -->|"only client"| B1["Network, gateway,<br/>tokenizing, buffering"]
-    B -->|"server too"| C{"Slow to start,<br/>or slow to continue?"}
-    C -->|start| D{"Long queue time?"}
-    D -->|no| D1["Long prefill:<br/>shorten or cache prompts"]
-    D -->|yes| E{"KV cache nearly full?"}
-    E -->|yes| E1["Memory limit:<br/>shorter context, more room"]
-    E -->|no| E2["Compute limit, or a setting<br/>caps running requests"]
-    C -->|continue| F{"Steady slowness,<br/>or sudden freezes?"}
-    F -->|steady| F1["Batch too large<br/>or model too heavy"]
-    F -->|freezes| F2["Evictions, or<br/>large prefills cutting in"]
+    A["It's slow"] --> B{"Slow on our server,<br/>or only on their screen?"}
+    B -->|"only their screen"| B1["Not the GPU. Look at the<br/>network and what's in between"]
+    B -->|"our server"| C{"Slow to start,<br/>or slow once going?"}
+    C -->|"to start"| D{"Are people<br/>waiting in line?"}
+    D -->|no| D1["Messages are too long.<br/>Shorten or reuse"]
+    D -->|yes| E{"Is the desk full?"}
+    E -->|yes| E1["Out of space"]
+    E -->|no| E2["Out of speed, or a setting<br/>is holding people back"]
+    C -->|"once going"| F{"Always slow,<br/>or sudden freezes?"}
+    F -->|"always"| F1["Too many people at once,<br/>or the model is too big"]
+    F -->|"freezes"| F2["People getting kicked out, or<br/>a long document cutting in"]
 ```
 
 ## Five patients
 
-Cover the right-hand column and decide for yourself.
+Cover the last column with your hand. Work out each one yourself.
 
-| Case | Waiting | KV used | Evictions | First token | Token gap | Diagnosis |
+| | In line | Desk full? | Kicked out | First word | Words after that | What's wrong |
 |---|---|---|---|---|---|---|
-| A | 80 | 99% | Many | Slow | Freezes | **Memory full.** Lower the running limit, shorten context, then add memory. |
-| B | 80 | 30% | 0 | Slow | Normal | **Something other than memory caps it.** Check the maximum running requests, then prefill load. |
-| C | 0 | 40% | 0 | Slow | Normal | **Long prompts.** Prefix caching, shorter input. |
-| D | 0 | 70% | 0 | Fine | Slow, steady | **Batch too large for your target.** Lower it, or add replicas. |
-| E | 0 | 10% | 0 | Fine at server, slow at client | Arrives in bursts | **Not the GPU.** A proxy is probably holding back the stream. |
+| A | 80 | 99% | Many | Slow | Freezes | **Out of space.** Let fewer in, shorten chats, then add memory. |
+| B | 80 | 30% | 0 | Slow | Fine | **It isn't space.** Is there a setting limiting how many people get in? If not, too much reading. |
+| C | 0 | 40% | 0 | Slow | Fine | **Long messages.** Shorten them, or reuse notes. |
+| D | 0 | 70% | 0 | Fine | Always slow | **Too many at once.** Let fewer in, or add copies. |
+| E | 0 | 10% | 0 | Fine for us, slow for them | Comes in lumps | **Not the GPU at all.** Something in between is holding the words back. |
 
-All five can show high GPU utilization. **New GPUs would do nothing for case E** and are the wrong first step for most of the rest.
+All five can show "GPU 100%". New GPUs would do **nothing** for patient E, and they're the wrong first step for most of the others.
 
-**The cost of skipping this:** weeks waiting for hardware, then the same complaint.
+**What do we give up by skipping this?** Weeks waiting for new hardware, and then the same complaint.
 
-**Prove it.** Predict before you change anything: "If this is prefill, halving prompt length should roughly halve first-token time." If the prediction fails, the diagnosis was wrong. Change one thing at a time.
+**How will we know we're right?** Make a guess you can test. "If long messages are the problem, then cutting them in half should make the first word come about twice as fast." Try it. If it doesn't happen, you were wrong. Good to know! And change only one thing at a time.
 
-## If they push further
+## If they keep asking
 
-**"No metrics exist. What do you add first?"** Queue time, TTFT, token gap, KV usage and prompt length, per request. Those five separate all the cases above, with a client-side timer for E.
+**"We don't measure anything. Where do we start?"** Five numbers for each request: time in line, time to first word, gap between words, how full the desk is, and how long the message was. Plus a timer on the user's side, to catch patient E.
 
-**"Only 1% of requests are slow."** Compare *those* with the rest: length, server, time of day, customer. Rare problems usually share a cause.
+**"Only 1 in 100 is slow."** Then compare those with the rest. Longer? Same server? Same customer? They usually have something in common.

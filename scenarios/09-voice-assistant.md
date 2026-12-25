@@ -1,64 +1,64 @@
-# Scenario 9: the voice assistant with awkward silences
+# Scenario 9: the phone assistant with awkward silences
 
-**Product:** a phone assistant that books appointments.
-**Lesson:** at human conversation speed, the model is only one part of the delay.
+**The app:** you call, and an AI books your appointment.
+**What you'll learn:** don't make everything wait for everything else.
 
-## The situation
+## What happened
 
-The model answers in 3 seconds. On a phone call, that feels broken. People say "hello?" and talk over it.
+You ask, "Can I come Tuesday?" Then... silence. Four seconds of it. Callers say "Hello? Are you there?" and start talking over the answer.
 
 **Arjun's first answer:** "Get a faster GPU."
 
-## Walk through it
+*Stop here. Where do those four seconds go?*
 
-**1. Clarify.** What must be fast? Not the full answer. **The time until the caller hears the first sound.** Aim for about one second.
+## Let's work it out
 
-**2. Count.** Write a budget. These numbers are illustrative:
+**What are we really asking?** What needs to be quick? Not the whole answer. **Just the first sound.** People are fine once they hear someone talking. Aim for about one second.
 
-| Step | Waiting for the full answer | Overlapped |
+**How much work is it?** Write down where the time goes. (These numbers are examples.)
+
+| Step | One after another | Overlapping |
 |---|---|---|
-| Notice the caller stopped | 300 ms | 300 ms |
-| Speech to text | 200 ms | 50 ms, transcribed while speaking |
-| First token | 300 ms | 150 ms, prefix cached |
-| Generate text | 3,000 ms (150 tokens at 50/s) | 200 ms (first 10 tokens) |
-| Text to speech, first sound | 150 ms | 150 ms |
-| Network | 100 ms | 100 ms |
-| **Caller waits** | **4,050 ms** | **950 ms** |
+| Notice the caller stopped talking | 0.3 s | 0.3 s |
+| Turn speech into text | 0.2 s | 0.05 s, done while they talk |
+| AI's first word | 0.3 s | 0.15 s, instructions already read |
+| AI writes the answer | **3 s**, all of it | 0.2 s, just the first few words |
+| Turn text into a voice | 0.15 s | 0.15 s |
+| Phone line | 0.1 s | 0.1 s |
+| **Silence** | **about 4 s** | **about 1 s** |
 
-**3. Find the limit.** The *order of work*. Every step waits for the previous one to finish completely.
+**What runs out first?** The caller's patience. The AI writes the *entire* answer before anyone starts speaking. Think how you talk. You don't plan the whole speech first. You say "Sure, Tuesday..." while you're still checking.
 
 ```mermaid
 sequenceDiagram
     participant C as Caller
-    participant S as Speech to text
-    participant M as Model
+    participant S as Listener
+    participant M as AI
     participant V as Voice
-    C->>S: Speaking...
-    S->>S: Transcribes along the way
-    C->>S: Stops
-    S->>M: Final text
+    C->>S: "Can I come Tuesday?"
+    S->>S: Writes it down while they speak
+    S->>M: Here's what they said
     M->>V: "Sure, for Tuesday,"
-    V->>C: Speaks at once
+    V->>C: Starts speaking
     M->>V: "I have 3 or 4 p.m."
-    V->>C: Continues without a gap
+    V->>C: Keeps going, no gap
 ```
 
-**4. Fix.**
-1. **Stream everything**, and speak the first phrase immediately. This is most of the win and costs no hardware.
-2. **Keep prompts short and prefixes cached.**
-3. **Use a smaller model** if it passes booking tests.
-4. **Speculative decoding.** It fits well: low load, one user's speed matters.
-5. **Small batches and nearby servers.**
-6. **Stop generating when the caller interrupts.**
+**What's the cheapest fix?**
+1. **Start speaking after the first few words.** This is most of the win, and it's free.
+2. **Keep the instructions short**, and reuse the notes on them.
+3. **Use a smaller model**, if it still books correctly.
+4. **Guess ahead** ([speculative decoding](../concepts/05-making-one-gpu-faster.md)). A good fit here, because we care about one person's speed.
+5. **Stop talking when the caller interrupts.** Like a polite human.
 
-**5. The cost.** Speaking early means you can't take words back, so check anything important *before* confirming it. Small batches cost more per call.
+**What do we give up?** Once you've said it out loud, you can't take it back. So never say "You're booked!" until the booking really went through.
 
-**6. Prove it.** p95 time from end of speech to first sound, measured on the phone line, not at the model.
+**How will we know it worked?** Measure the silence on a real phone call. Not at the AI, on the phone.
 
-## If they push further
+## If they keep asking
 
-**"Is more tokens per second always better here?"** No. Speech runs at roughly 3 to 4 tokens a second. Beyond a comfortable margin, faster generation is unused. Time to the first phrase matters more.
+**"So more words per second is always better?"** No. People speak about 3 or 4 tokens a second. Once the AI is comfortably ahead of the voice, extra speed is no use. The *first* words matter most.
 
-**"The model must check a calendar first."** That adds a tool call and a second model call. Say something useful while it runs: "Let me check Tuesday."
+**"It has to check the calendar first."** Then say something while it checks: "Let me look at Tuesday for you." That's what people do.
 
-**"How is code completion different?"** Similar need for speed, but most requests are abandoned as the user keeps typing. Cancel quickly, or you'll spend GPUs on suggestions nobody sees.
+**"How is this different from code suggestions in an editor?"** Those need to be fast too. But people keep typing, so most suggestions are never seen. Cancel them quickly or you're paying for nothing.
