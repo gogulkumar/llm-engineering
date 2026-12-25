@@ -42,7 +42,7 @@ NVIDIA's own, for NVIDIA GPUs. Start with `docs/source/overview.md`.
 
 [Stanford CS336](https://cs336.stanford.edu/) teaches you to build a language model from nothing. It's excellent, and it's hard. The parts closest to this course are the "systems" homework and the lecture on inference. It's mostly about *making* models, not *running* them, so do the final project here first.
 
-## Six weeks, if you like a plan
+## A plan, if you like one
 
 | Week | What to do |
 |---|---|
@@ -52,3 +52,12 @@ NVIDIA's own, for NVIDIA GPUs. Start with `docs/source/overview.md`.
 | 4 | Lessons 7 and 8. Scenarios 8, 10, 11 and 12. |
 | 5 | Scenarios 13 and 14. Practice questions, out loud. |
 | 6 | The final project, and your one page. |
+
+Enjoyed that? Keep going with the second notebook, about five stories a week:
+
+| Week | What to do |
+|---|---|
+| 7 | When it's wrong: scenarios 15, 16, 17, 33 and 26. |
+| 8 | When it does something it shouldn't: scenarios 18, 19, 20 and 29. |
+| 9 | When the whole thing fails: scenarios 21, 22, 23, 24 and 28. |
+| 10 | Money, languages and people: scenarios 25, 27, 30, 31, 32 and 34. |

@@ -268,6 +268,72 @@ Maya didn't say anything. But she paid for lunch.
 
 [**When does the answer change? →**](scenarios/14-api-or-own-gpus.md)
 
+## Then the phone rang again
+
+Arjun thought he was done. He knew about desks, notes and long lines. He could make an AI *fast*.
+
+Then a shop called. Their bot was very fast. It was also lying to customers.
+
+"Ah," said Maya. "That's the other half of the job. Making it fast is one thing. Making it *right*, *safe* and *useful*? Get a second notebook."
+
+### When the AI gets it wrong
+
+A customer asked the shop's bot about returns. It answered with great confidence. The rule it quoted didn't exist.
+
+![A bot answering from memory guesses 90 days. A bot answering from the shop's own page quotes the real rule, or says it doesn't know.](images/27-makes-things-up.png)
+
+The bot wasn't being bad. It was taking a memory test, and nobody had told it that "I don't know" was allowed. So they gave it the shop's own pages to look at first. An open-book exam.
+
+- [**The bot that made up a refund policy**](scenarios/15-makes-things-up.md). It sounded so sure.
+- [**The answer was there, but it couldn't find it**](scenarios/16-cannot-find-the-page.md). A brilliant doctor with a sleepy assistant.
+- [**The right answer, from last year**](scenarios/17-old-answer.md). The website moved on. The bot's copy didn't.
+- [**The table that turned into soup**](scenarios/33-scanned-table.md). "This AI can't even read!" Had anyone looked at what they gave it?
+- [**It forgot the allergy**](scenarios/26-forgot-the-allergy.md). "How about a lovely peanut sauce?"
+- [**Great in English, bad in Tamil**](scenarios/27-not-in-my-language.md). "It works" often means "it works in English".
+
+### When the AI does something it shouldn't
+
+An email arrived with one secret line at the bottom. It wasn't written for the person. It was written for their *AI*.
+
+![An assistant that can read private files, reads messages from strangers and can send things out is dangerous. Take away any one of the three and the theft fails.](images/31-email-gives-orders.png)
+
+This one kept Arjun awake. To an AI, your words and a stranger's words are all just text. You can't fix that by asking it nicely to be careful. You fix it by making sure that, even when it's fooled, nothing terrible *can* happen.
+
+- [**The email that gave the AI orders**](scenarios/19-email-gives-orders.md). Tiny white letters on a white background.
+- [**The bot told everyone the boss's salary**](scenarios/18-boss-salary.md). "Please don't tell" is not a lock.
+- [**The agent that refunded twice**](scenarios/20-refunded-twice.md). Forty times in one week.
+- [**The diary nobody meant to keep**](scenarios/29-secrets-in-the-logs.md). Two million private chats in a forgotten folder.
+
+### When everything works, except the whole thing
+
+"Every step is 95% right!" said a team. "That's an A!" So why was 4 in every 10 trips a mess?
+
+![With ten steps that are each 95% right, only about 60 of 100 trips come out right. With four steps, about 81 do.](images/33-ten-good-steps.png)
+
+It's the whispering game. Every child hears it *almost* right, and by the tenth child it's nonsense. They didn't need a smarter AI. They needed fewer steps.
+
+- [**Every step works, but the job fails**](scenarios/21-ten-good-steps.md). Small mistakes multiply.
+- [**The fix that broke five other things**](scenarios/22-fix-broke-five.md). He only changed one line.
+- [**The AI judge that loves long answers**](scenarios/23-judge-loves-long.md). The scores went up. The customers left.
+- [**"Sure! Here's your data:"**](scenarios/24-broken-json.md). Four friendly words that stopped everything at 2 a.m.
+- [**We didn't change anything!**](scenarios/28-changed-overnight.md). Someone did.
+
+### When it costs too much, or nobody wants it
+
+200 customers. Each one wanted an AI that sounded like *them*. Arjun did the sum and had to sit down.
+
+![200 full copies of the model need about 67 GPUs. One shared model with 200 small add-ons can fit on one.](images/43-two-hundred-models.png)
+
+"An actor plays 200 roles," said Maya. "Do you hire 200 actors?"
+
+- [**200 customers, 200 models?**](scenarios/31-two-hundred-models.md) Or one actor and 200 hats.
+- [**"Let's train our own!"**](scenarios/25-lets-fine-tune.md) Two months of work. Wrong interest rates, but *lovely* tone.
+- [**It thinks for a minute to say "yes"**](scenarios/32-thinks-too-long.md). You ask the time, and they take out a whiteboard.
+- [**The first person every morning waits three minutes**](scenarios/30-first-person-waits.md). A pizza and a cold oven.
+- [**Everyone clapped, nobody used it**](scenarios/34-nobody-uses-it.md). The saddest one of all.
+
+By the end, the second notebook was fuller than the first.
+
 ## The same question again
 
 Another company. Another room. Another loud clock.
