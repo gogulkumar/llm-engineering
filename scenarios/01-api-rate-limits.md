@@ -5,6 +5,8 @@
 
 ## What happened
 
+![300 students try to get through a door that only lets in 83 a minute.](../images/05-too-many-students.png)
+
 Arjun's app gets shared in a big student group. By evening 300 students are using it, and most of them see "Something went wrong". Behind the scenes it's the same error again and again: **429, too many requests**. The AI company is saying "slow down".
 
 **Arjun's first answer:** "If it fails, just try again." He makes the app retry three times, instantly. It gets worse.
@@ -27,6 +29,8 @@ He needs 3.6 times more than he has.
 **What runs out first?** The amount of text he's allowed to send. Not his servers. More servers would just hit the same wall faster. And retrying instantly is like calling someone who said "I'm busy" three more times in a row.
 
 **What's the cheapest fix?**
+
+![Sending the whole chapter is far over the limit. Sending only the useful parts is closer. Moving easy questions to a small AI fits.](../images/06-send-less.png)
 
 ```mermaid
 flowchart TD

@@ -5,6 +5,8 @@
 
 ## What happened
 
+![Arjun in an interview. Asked what happens with 100,000 users, he says he'd add more servers. Asked what happens if the AI is the slow part, he has no answer.](../images/01-interview.png)
+
 This is the question that beat Arjun. He said "add more servers". The interviewer could have asked, "How many?" He had no idea.
 
 That's the real problem with his answer. It isn't wrong. It's empty.
@@ -66,6 +68,8 @@ python labs/capacity.py --cache-hit 0.7
 **How will we know it worked?** Test one real GPU with realistic messages. Swap the guesses for real numbers. Then watch how often notes get reused, and how long unlucky people wait.
 
 ## The one-minute answer
+
+![Arjun at a whiteboard: 79 GPUs to hold the chats, 334 to do the work, and 159 once you stop re-reading the same text.](../images/21-answer.png)
 
 Say it in your own words, something like:
 

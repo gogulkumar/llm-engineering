@@ -13,6 +13,8 @@ At lunch everything is fine. By 9 p.m., answers pause and the first word takes t
 
 ## Let's work it out
 
+![At lunch 426 chats fit on the desk. By 9 p.m. the notes have piled up and only 21 fit.](../images/09-desk-fills.png)
+
 **What are we really asking?** What's different at 9 p.m.? Not how many people. **How long they've been talking.**
 
 **How much work is it?** The AI keeps notes on every word of every chat ([the KV cache](../concepts/02-memory-and-kv-cache.md)). Here's how many chats fit on one GPU:

@@ -13,6 +13,8 @@ Arjun switches to a much smaller version of the model, on new software. Twice as
 
 ## Let's work it out
 
+![Ten questions all look fine. Three hundred questions show 24 wrong answers.](../images/19-ten-questions.png)
+
 **What are we really asking?** What changed? *Two* things at once: the model size and the software. So now there are two suspects. That was the first mistake.
 
 **How much work is it?** Say it used to get 4 in 100 wrong, and now it's 8 in 100. Twice as bad! What's the chance that ten test questions show no mistake at all? About **43%**. Nearly a coin flip.

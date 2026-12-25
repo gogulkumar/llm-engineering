@@ -20,6 +20,8 @@ flowchart TD
 
 ## When too many people come
 
+![Letting everyone in makes 160 people happy. Keeping the line short makes 400 happy.](../images/11-goal.png)
+
 Letting everybody in feels kind. But then everyone waits forever and nobody's happy. So:
 
 1. **Limit by amount of text, not number of messages.** One message can be ten words or a whole book.
@@ -61,6 +63,8 @@ A GPU costs the same per hour whether it's busy or bored. Say it's $2.50 an hour
 Same GPU, five times the price. A GPU sitting around doing nothing is often your biggest cost.
 
 ## Are the answers still good?
+
+![Ten questions all look fine. Three hundred questions show 24 wrong answers.](../images/19-ten-questions.png)
 
 Every speed trick is a chance to quietly make the answers worse. And nobody gets an alarm for "slightly wrong".
 

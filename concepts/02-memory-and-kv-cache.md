@@ -36,6 +36,8 @@ It's not magic, though. The helper still has to *look over* all the notes for ea
 
 ## The catch: notes take up desk space
 
+![At lunch 426 chats fit on the desk. By 9 p.m. the notes have piled up and only 21 fit.](../images/09-desk-fills.png)
+
 Every word of every open chat needs a note. How big is one? For Llama 3.1 8B:
 
 ```

@@ -13,6 +13,8 @@ Arjun tries the big one, Llama 3.1 70B, on his 80 GB GPU. It won't even load. So
 
 ## Let's work it out
 
+![The full-size model fills the room and leaves space for 4 people. The half-size model leaves space for 111.](../images/13-sofa.png)
+
 It's like buying a sofa that fits your living room exactly, wall to wall. Great. Now where do people stand?
 
 **What are we really asking?** How many people at once? Say 40, with 2,000 tokens each. And do we truly need the big model?

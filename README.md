@@ -1,120 +1,182 @@
 # "We'd add more servers"
 
-Arjun was having a great interview. Until this:
+Arjun was having a great interview. Until this.
 
-> "What happens when your app has 100,000 users at the same time?"
+![Arjun in an interview. Asked what happens with 100,000 users, he says he'd add more servers. Asked what happens if the AI is the slow part, he has no answer.](images/01-interview.png)
 
-Easy. "We'd add more servers."
+He'd built five AI apps. People liked them. And he had just found out he had no idea what happens after you press Enter.
 
-> "Okay. And if the AI itself is the slow part?"
-
-Silence. The clock on the wall got very loud.
-
-He'd built five AI apps. People used them. People *liked* them. And he had just found out that he had no idea what happened after he pressed Enter.
-
-They were very nice about it. They said they'd be in touch. They weren't.
+They said they'd be in touch. They weren't.
 
 ## The phone call
 
-That night he called his friend Maya. She keeps AI systems running for a living, which mostly means she gets woken up at 3 a.m.
+That night he called Maya. She keeps AI systems running for a living, which mostly means she gets woken up at 3 a.m.
 
-"So what was the right answer?" he asked. "More *GPUs*?"
+"So what was the right answer? More *GPUs*?"
 
 "How many?"
 
 "...A lot?"
 
-"That's your problem," said Maya. "You weren't wrong. You were *empty*. You gave them surgery before asking where it hurts."
+"You weren't wrong," said Maya. "You were *empty*."
 
-She made him write down [six questions](00-the-method.md):
+![Before, Arjun hears a tummy ache and shouts surgery. Maya asks six questions first.](images/02-surgery.png)
 
-*What are we really asking? How much work is it? What runs out first? What's the cheapest fix? What do we give up? How will we know it worked?*
-
-"That's it?" said Arjun.
-
-"That's it. Now picture a helper at a desk."
+"[Six questions](00-the-method.md). Every time. Now picture a helper at a desk."
 
 ## The helper at the desk
 
-"The desk is the GPU. On it sits a huge rulebook. That's the AI model. Your message comes in, and the helper [reads it, then writes back one word at a time](concepts/01-inside-one-call.md). Before *each* word, it flips through the whole rulebook."
+![A robot helper at a desk. A big rulebook is the AI model, a pile of yellow notes is the chat, and the desk is the GPU memory.](images/03-desk.png)
 
-"Every word? That's insane."
+"It reads the *whole* rulebook for *every* word?" said Arjun. "That's insane."
 
-"That's Tuesday. And so it doesn't have to re-read your chat for every word, it [takes notes](concepts/02-memory-and-kv-cache.md). The notes go on the desk too."
+"That's Tuesday," said Maya. "And it has two jobs. Don't mix them up."
 
-Arjun looked at his drawing. The rulebook. The notes. The edge of the desk.
+![Reading takes in all the words at once. Writing goes one word at a time.](images/04-read-write.png)
+
+Arjun stared at the desk. The rulebook. The notes. The edge.
 
 "So... what happens when the desk is full?"
 
-Maya smiled. "*Now* you're asking good questions."
-
-```mermaid
-flowchart LR
-    Y["Your message"] --> H["The helper reads it,<br/>then writes one word<br/>at a time"]
-    B["The rulebook<br/>(the AI model)"] --> H
-    H <--> N["Notes on your chat<br/>they grow with every word"]
-    N --> Q{"Is the desk full?"}
-    Q -->|"not yet"| H
-    Q -->|"yes"| T["Now you have<br/>a problem"]
-```
-
-"Friends call me when things break," she said. "Come along. You'll learn more from ten disasters than from ten books."
+Maya smiled. "*Now* you're asking good questions. Friends call me when things break. Come along."
 
 ## The disasters
 
-The first one was his own. His study app got shared in a big student group, and by evening [everyone was getting errors](scenarios/01-api-rate-limits.md). He told the app to just keep trying. That made it worse. *You can run out of AI without owning any*, he wrote in his notebook.
+### 1. The app that worked until people used it
 
-Next, an office where the chat [froze in the middle of sentences](scenarios/03-long-documents-freeze-chat.md). "It's their Wi-Fi," said Arjun. It wasn't. Every time somebody uploaded a long document, the helper stopped to read it, and everyone else just sat there.
+The first disaster was his own. His study app got shared in a big student group. By evening, everyone was getting errors.
 
-Then a companion app that worked fine at lunch and [fell apart by 9 p.m.](scenarios/04-memory-runs-out.md), with the same number of people. The fix was to let *fewer* people in at once. Everything got faster. Arjun made Maya explain that twice.
+![300 students try to get through a door that only lets in 83 a minute.](images/05-too-many-students.png)
 
-A support bot [read its whole manual before every single reply](scenarios/05-agent-with-a-huge-prompt.md). The cause was one line at the top of the prompt: the time. They moved it to the bottom. That was the whole fix.
+He told the app to just keep trying. That made it worse. *You can run out of AI without owning any*, he wrote in his notebook.
 
-Then came the football app. Goal! Everyone asked "what happened?" at once, and [the whole thing choked](scenarios/06-traffic-spike.md). "Turn on more servers!" said Arjun. By the time they'd have started, the match would have moved on. Turning some people away made 2.5 times *more* people happy.
+[**What would you do? →**](scenarios/01-api-rate-limits.md)
+
+### 2. The frozen chat
+
+"It stops in the middle of a sentence!" people said. "It's their Wi-Fi," said Arjun.
+
+It wasn't.
+
+![Before, a long document freezes someone's chat for up to 3.6 seconds. After, the document is read in small bites between words.](images/07-freeze.png)
+
+[**There was a second problem hiding behind it →**](scenarios/03-long-documents-freeze-chat.md)
+
+### 3. Fine at lunch, broken by nine
+
+Same app. Same number of people. So what changed?
+
+![At lunch 426 chats fit on the desk. By 9 p.m. the notes have piled up and only 21 fit.](images/09-desk-fills.png)
+
+The fix was to let *fewer* people in at once. Everything got faster. Arjun made Maya explain that twice.
+
+[**So can she explain it to you →**](scenarios/04-memory-runs-out.md)
+
+### 4. The bot that re-read its manual
+
+6,000 tokens of instructions. Read again for every single reply. All because of one line.
+
+![With the clock at the top of the prompt, the manual is read again every time. With the clock at the bottom, it is already read.](images/10-clock-on-top.png)
+
+They moved the line. That was the whole fix.
+
+[**Why did that work? →**](scenarios/05-agent-with-a-huge-prompt.md)
+
+### 5. GOAL!
+
+A football app. Someone scores. Everyone asks "what happened?" at once. "Turn on more servers!" said Arjun.
+
+![A new server takes about three minutes to be ready, but the rush lasts 20 seconds.](images/12-too-late.png)
+
+So they did something that felt rude. They turned people away.
+
+![Letting everyone in makes 160 people happy. Keeping the line short makes 400 happy.](images/11-goal.png)
 
 "That feels wrong," he said.
 
-"It feels rude," said Maya. "It isn't wrong."
+"It *feels* rude," said Maya. "It isn't wrong."
 
-By now he was guessing before she could ask. He was still wrong a lot, but he was wrong in *interesting* ways.
+[**And there was an even better fix →**](scenarios/06-traffic-spike.md)
 
-- He [squeezed a giant model onto two GPUs](scenarios/07-model-does-not-fit.md) and was very proud, until the fifth person logged in. *A sofa that fits the room exactly leaves nowhere to stand.*
-- He had [ten million tickets to label by morning](scenarios/08-overnight-batch.md), and found out that when nobody's waiting, nearly every rule flips.
-- He called a phone assistant and listened to [four seconds of silence](scenarios/09-voice-assistant.md). The AI was writing its whole speech before opening its mouth.
-- He met a company whose [bill had doubled](scenarios/10-bill-doubled.md) with almost no new users. Their AI agent was retelling the whole story from the start at every step.
-- He looked at a screen that said [GPU: 100%](scenarios/11-gpu-at-100-percent.md) and, for the first time, did *not* say "buy more GPUs".
+### 6. The sofa
 
-## The bad night
+He squeezed a giant AI onto two GPUs and was very proud. Then the fifth person logged in.
 
-Then one server out of ten broke. Just one. Four minutes later, [all ten were down](scenarios/12-one-server-dies.md).
+![The full-size model fills the room and leaves space for 4 people. The half-size model leaves space for 111.](images/13-sofa.png)
+
+[**How do you choose? →**](scenarios/07-model-does-not-fit.md)
+
+### 7. Ten million tickets by morning
+
+He used his chat setup. By morning it was 9% done. Then it crashed, and started again from zero.
+
+![A taxi goes now and goes fast because someone is waiting. A cargo ship is filled right up because nobody is.](images/14-taxi-ship.png)
+
+[**When nobody's waiting, the rules flip →**](scenarios/08-overnight-batch.md)
+
+### 8. "Hello? Are you there?"
+
+He called a phone assistant and asked for Tuesday. Then he listened to nothing.
+
+![One step after another gives four seconds of silence. Overlapping the steps gives about one second.](images/15-silence.png)
+
+[**No new GPU needed →**](scenarios/09-voice-assistant.md)
+
+### 9. The bill
+
+The bill doubled. The number of users didn't. Finance was not smiling.
+
+![An AI agent sends everything again at each of 10 steps: 85,000 tokens for one question, instead of 4,000.](images/16-snowball.png)
+
+[**Where did the money go? →**](scenarios/10-bill-doubled.md)
+
+### 10. The number that lies
+
+The screen said **GPU: 100%**. For the first time in his life, Arjun did *not* say "buy more GPUs".
+
+![A bus with one passenger and a full bus both show GPU 100%.](images/17-bus-100.png)
+
+[**Five patients. Can you diagnose them? →**](scenarios/11-gpu-at-100-percent.md)
+
+### 11. The bad night
+
+One server out of ten broke. Just one. Four minutes later, all ten were down.
 
 "But we still had nine," said Arjun, at 3 a.m., in his socks.
 
-"Ten people are carrying a table," said Maya. "One lets go."
+![Ten people carry a table. One lets go, the other nine strain, then everyone drops it.](images/18-table.png)
 
 He got it straight away. He wished he hadn't.
 
-## The one that was his fault
+[**How to stop the fall →**](scenarios/12-one-server-dies.md)
+
+### 12. The one that was his fault
 
 He made an app twice as fast. Everyone cheered. Someone brought cake.
 
-Three weeks later, a customer called. Their reports had been [wrong ever since](scenarios/13-faster-but-worse.md).
+Three weeks later a customer called. Their reports had been wrong ever since.
 
-"I tested it," he said quietly. "I tried ten questions."
+"I tested it," he said quietly. "I tried ten."
 
-Maya didn't tell him off. She showed him the maths. Even with *twice* as many mistakes as before, ten questions will look perfect almost half the time.
+![Ten questions all look fine. Three hundred questions show 24 wrong answers.](images/19-ten-questions.png)
 
-He never tested with ten again.
+Maya didn't tell him off. She just showed him this picture. He never tested with ten again.
 
-## The one where he said no
+[**How to catch it in time →**](scenarios/13-faster-but-worse.md)
 
-A director called. "I read that running our own AI is ten times cheaper. Should we?"
+### 13. The one where he said no
 
-A few months earlier, Arjun would have had the GPUs in a shopping cart before the call ended. This time he asked how much they used, and who would fix it at 3 a.m. Then he did the sums on the back of an envelope.
+A director called. "I read that running our own AI is ten times cheaper."
 
-"[Don't](scenarios/14-api-or-own-gpus.md)," he said. "Not yet."
+A few months earlier, Arjun would have had the GPUs in a shopping cart before the call ended.
+
+![Using the API costs $5,000 a month. Running it yourself costs $8,650, because you also pay a person.](images/20-scales.png)
+
+"Don't," he said. "Not yet."
 
 Maya didn't say anything. But she paid for lunch.
+
+[**When does the answer change? →**](scenarios/14-api-or-own-gpus.md)
 
 ## The same question again
 
@@ -122,19 +184,17 @@ Another company. Another room. Another loud clock.
 
 > "What happens when your app has 100,000 users at the same time?"
 
-Arjun picked up the pen.
-
-"Is that 100,000 people with the app open, or 100,000 waiting for an answer right now?"
+"Is that 100,000 people with the app open," said Arjun, "or 100,000 waiting for an answer right now?"
 
 The interviewer looked up.
 
 "With the app open."
 
-"Okay. Say they each send one message a minute. That's about 1,700 a second. If an answer takes ten seconds, that's about 17,000 being written at any moment. Just holding all those chats takes about 80 GPUs. But that's not the real problem..."
+Arjun picked up the pen.
 
-He drew a desk.
+![Arjun at a whiteboard: 79 GPUs to hold the chats, 334 to do the work, and 159 once you stop re-reading the same text.](images/21-answer.png)
 
-[**Read how he finished it →**](scenarios/02-hundred-thousand-users.md)
+[**Read his full answer →**](scenarios/02-hundred-thousand-users.md)
 
 Did he get the job? This story won't tell you. But nobody in that room looked at the clock.
 
@@ -144,11 +204,11 @@ Did he get the job? This story won't tell you. But nobody in that room looked at
 
 Arjun didn't get better by listening to Maya. He got better by guessing, being wrong, and finding out why.
 
-So open any disaster above. Each one stops before the answer and asks what *you* would do. Write it down first. Then read on.
+Every disaster stops before the answer and asks what *you* would do. Write it down first. Then read on.
 
-- Lost? Start with the [six questions](00-the-method.md) and the [helper at the desk](concepts/01-inside-one-call.md).
-- A word you don't know? [Here they all are, in plain English](glossary.md).
-- Feeling brave? [Answer these out loud](practice.md), then [try it on a real GPU](capstone.md).
-- Want to go deeper? [Here's what to read next](reading-guide.md).
+- **Start here:** [the six questions](00-the-method.md), then [what happens when you press Enter](concepts/01-inside-one-call.md)
+- **A word you don't know?** [All of them, in plain English](glossary.md)
+- **Feeling brave?** [Answer these out loud](practice.md), then [try it on a real GPU](capstone.md)
+- **Want more?** [What to read next](reading-guide.md)
 
-<sub>Arjun, Maya and their disasters are made up. The maths is real. The speeds and prices are guesses, and some results come from a [pretend server](labs/batching_sim.py) you can run on your own laptop. Each story tells you which is which.</sub>
+<sub>Arjun, Maya and their disasters are made up. The maths is real. Speeds and prices are guesses, and some results come from a [pretend server](labs/batching_sim.py) you can run on your laptop. Each story tells you which is which.</sub>

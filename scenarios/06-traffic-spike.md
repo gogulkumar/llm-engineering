@@ -13,6 +13,8 @@ GOAL! Everybody asks "what happened?" at once. Traffic jumps from 6 questions a 
 
 ## Let's work it out
 
+![A new server takes about three minutes to be ready, but the rush lasts 20 seconds.](../images/12-too-late.png)
+
 **What are we really asking?** How long is the rush? 20 seconds. How long will a fan wait? A few seconds, then they'll just watch the replay.
 
 **How much work is it?** 600 questions in 20 seconds, far more than one GPU can handle.
@@ -40,6 +42,8 @@ Read that again. By saying no to 381 people, we made **2.5 times more people hap
 Here's a trap for you: the "let everyone in" version wrote *more words per second*. If that's the only number on your dashboard, the disaster looks like a success.
 
 (It's still not perfect. The unluckiest people who got in waited 6 seconds. A shorter line would help.)
+
+![Letting everyone in makes 160 people happy. Keeping the line short makes 400 happy.](../images/11-goal.png)
 
 But wait. Think about this app. **Everyone is asking the same question about the same goal!** So write *one* answer and send it to everyone. The best fix here has nothing to do with GPUs.
 

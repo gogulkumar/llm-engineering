@@ -7,6 +7,8 @@
 - **Too many people** for one helper.
 - **The rulebook is too big** for one desk.
 
+![Too many people: give each GPU a full copy. Model too big: let GPUs share the pages.](../images/26-many-gpus.png)
+
 ```mermaid
 flowchart TD
     Q{"Does the model fit on one GPU,<br/>with space left for people's chats?"}

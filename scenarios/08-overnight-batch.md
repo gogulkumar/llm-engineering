@@ -13,6 +13,8 @@ Arjun uses the same setup as his chat app. Twelve hours later it's 9% done. Then
 
 ## Let's work it out
 
+![A taxi goes now and goes fast because someone is waiting. A cargo ship is filled right up because nobody is.](../images/14-taxi-ship.png)
+
 **What are we really asking?** Does anyone care when *one* ticket is done? No. Only when the *last* one is. Chat is like a taxi: go now, go fast. This is like a cargo ship: fill it right up, and nobody minds if one box is slow.
 
 **How much work is it?** Each ticket is 1,500 tokens in and 150 out. If one GPU handles 10,000 tokens a second (a guess):

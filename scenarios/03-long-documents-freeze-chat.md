@@ -13,6 +13,8 @@ People complain: "It stops in the middle of a sentence for a few seconds, then c
 
 ## Let's work it out
 
+![Before, a long document freezes someone's chat for up to 3.6 seconds. After, the document is read in small bites between words.](../images/07-freeze.png)
+
 **What are we really asking?** Does it stop *before* the first word, or *in the middle*? In the middle. That's a big clue. Something interrupts the AI while it's writing.
 
 **How much work is it?** A normal chat message is 100 to 500 tokens. But a few times a minute, someone uploads a 15,000-token document. If the GPU reads 10,000 tokens a second, that's a second and a half of reading.
@@ -44,6 +46,8 @@ sequenceDiagram
 Look closely at the third row, because almost everyone misses this. The freezing is gone. But a *new* person saying "hi" still waits three seconds. Why? They're standing in line behind the document.
 
 So there were **two problems all along**: freezing in the middle, and waiting at the start. Small bites fix the first. Letting short messages go first fixes the second, just like an express lane at the supermarket.
+
+![First come first served leaves short messages stuck behind a 15,000-token document. Letting small ones go first cuts the wait to 0.18 seconds.](../images/08-express-lane.png)
 
 If you grow bigger, you can give documents their own GPUs. Bigger still, have one team that reads and another that writes.
 

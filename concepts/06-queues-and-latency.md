@@ -18,6 +18,8 @@ It also tells you something useful. Make each answer twice as fast, and only hal
 
 ## Queues are fine, fine, fine, then awful
 
+![The line is 1 person at 50% busy, 4 at 80%, 9 at 90% and 19 at 95%.](../images/24-busy-queue.png)
+
 Think of a supermarket checkout. When it's half busy, you walk straight up. When it's nearly always busy, one slow customer makes a line, and there's never a quiet moment for the line to clear.
 
 ```text

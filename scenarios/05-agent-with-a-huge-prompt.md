@@ -13,6 +13,8 @@ Every call takes seconds to start, even though the answers are short. Arjun turn
 
 ## Let's work it out
 
+![With the clock at the top of the prompt, the manual is read again every time. With the clock at the bottom, it is already read.](../images/10-clock-on-top.png)
+
 **What are we really asking?** It's slow to start, then quick. So the problem is *reading*, or waiting in line.
 
 **How much work is it?** About 6,300 tokens go in. 6,000 of those, 95%, are the exact same manual every time. Imagine a worker who reads the whole company handbook before answering each phone call.

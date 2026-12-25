@@ -12,6 +12,8 @@ The problem: nobody new can get on until the *longest* trip is over. Someone wan
 
 ## Better: get on and off at every stop
 
+![In the old way, people wait outside a bus with empty seats. In the new way, anyone can hop on or off at every stop.](../images/22-batching-bus.png)
+
 After every single word, check: is anyone finished? Let them off. Is anyone waiting? Let them on. That's **continuous batching**. NVIDIA calls it *in-flight batching*. Same thing.
 
 ```text
@@ -37,6 +39,8 @@ Huge win. But look at the freeze column. It got *worse*. Why?
 Because when someone new gets on, the helper has to stop and read their message. While that happens, everyone else waits.
 
 ## Better still: read long messages in small bites
+
+![Before, a long document freezes someone's chat for up to 3.6 seconds. After, the document is read in small bites between words.](../images/07-freeze.png)
 
 Now imagine someone gets on with a 15,000-token document. The whole bus stops while the helper reads it.
 

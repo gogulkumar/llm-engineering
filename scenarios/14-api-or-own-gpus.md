@@ -13,6 +13,8 @@ A director reads online that running your own model is "10 times cheaper". And A
 
 ## Let's work it out
 
+![Using the API costs $5,000 a month. Running it yourself costs $8,650, because you also pay a person.](../images/20-scales.png)
+
 It's like taking taxis or buying a car. The car looks cheaper per trip. Then you remember insurance, parking and repairs. And if you only drive twice a week...
 
 **What are we really asking?** *Why* do you want to switch? Money? Privacy? Speed? Or because it sounds fun? Be honest, because each reason has a different answer.

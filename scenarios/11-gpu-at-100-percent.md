@@ -17,6 +17,8 @@ That number usually just means *something was running*. A bus with its engine on
 
 ## Let's work it out
 
+![A bus with one passenger and a full bus both show GPU 100%.](../images/17-bus-100.png)
+
 Do what a doctor does. Ask where it hurts before writing the prescription.
 
 ```mermaid

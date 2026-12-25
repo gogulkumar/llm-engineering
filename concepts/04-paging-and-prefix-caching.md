@@ -2,6 +2,8 @@
 
 ## The restaurant that gives everyone a table for 40
 
+![Reserving space for the longest chat fits 48 chats. Giving out small tables as needed fits 244.](../images/23-table-for-40.png)
+
 Someone walks in. How much desk space should you give their notes? You don't know how long the chat will get.
 
 The old way was to play it safe: reserve space for the longest possible chat. That's like giving every couple a table for 40, just in case. The restaurant is "full" with ten people in it.
@@ -38,6 +40,8 @@ You've now let in more people than you can hold if *everyone* writes a lot. It's
 Then someone's notes get thrown out, and that person's chat has to be read again later. Their answer pauses. This is called **preemption**. Once in a while is okay. All the time means you're doing the same work twice. That's [Scenario 4](../scenarios/04-memory-runs-out.md).
 
 ## Shared notes
+
+![With the clock at the top of the prompt, the manual is read again every time. With the clock at the bottom, it is already read.](../images/10-clock-on-top.png)
 
 Say every chat in your app starts with the same 6,000 tokens of instructions. Why take the same notes again for each person? Take them once, keep them, and let everyone use them.
 

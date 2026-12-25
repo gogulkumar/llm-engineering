@@ -13,6 +13,8 @@ The finance team asks, "Why is the AI bill double last month's? We only got 3% m
 
 ## Let's work it out
 
+![An AI agent sends everything again at each of 10 steps: 85,000 tokens for one question, instead of 4,000.](../images/16-snowball.png)
+
 **What are we really asking?** The bill is *how many calls* × *how much text in each* × *price*. Which one went up?
 
 **How much work is it?** The new agent takes up to 10 steps for one question. The thing nobody noticed: at every step, it sends **everything so far, all over again**. It starts with 4,000 tokens and adds 1,000 each step.

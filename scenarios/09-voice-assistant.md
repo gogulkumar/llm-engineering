@@ -13,6 +13,8 @@ You ask, "Can I come Tuesday?" Then... silence. Four seconds of it. Callers say 
 
 ## Let's work it out
 
+![One step after another gives four seconds of silence. Overlapping the steps gives about one second.](../images/15-silence.png)
+
 **What are we really asking?** What needs to be quick? Not the whole answer. **Just the first sound.** People are fine once they hear someone talking. Aim for about one second.
 
 **How much work is it?** Write down where the time goes. (These numbers are examples.)

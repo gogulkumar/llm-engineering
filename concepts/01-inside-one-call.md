@@ -8,6 +8,8 @@ Close enough to be friendly. Not close enough to fix anything.
 
 ## Picture a helper at a desk
 
+![A robot helper at a desk. A big rulebook is the AI model, a pile of yellow notes is the chat, and the desk is the GPU memory.](../images/03-desk.png)
+
 This picture will stay with us for the whole course.
 
 - **The desk** is the GPU's memory. It has a fixed size.
@@ -40,6 +42,8 @@ sequenceDiagram
 The model doesn't quite work in words. It works in **tokens**, which are bits of words. 1,000 tokens is about 750 English words.
 
 ## Reading and writing are two different jobs
+
+![Reading takes in all the words at once. Writing goes one word at a time.](../images/04-read-write.png)
 
 **Reading** your message is fast for its size, because the helper can look at all the words at once. The proper name is **prefill**.
 

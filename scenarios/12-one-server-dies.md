@@ -13,6 +13,8 @@ One of ten servers breaks. That's only 10%, so it should be fine. Four minutes l
 
 ## Let's work it out
 
+![Ten people carry a table. One lets go, the other nine strain, then everyone drops it.](../images/18-table.png)
+
 Ten people are carrying a heavy table. One lets go. The other nine take more weight. Another one slips. Then another...
 
 **What are we really asking?** How busy were they *before*? 85%.

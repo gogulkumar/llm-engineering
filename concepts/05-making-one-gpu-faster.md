@@ -41,6 +41,8 @@ You get two wins: more desk space for notes, and a thinner book is quicker to fl
 
 ## Speculative decoding: finish my sentence
 
+![A small AI guesses four words. The big AI checks them all at once, keeps three and fixes one.](../images/25-guess-ahead.png)
+
 You know when a friend finishes your sentence, and you just say "yes, exactly"? That's this.
 
 A small, quick model guesses the next few words. The big model checks them all in one go. It keeps the right ones and drops the rest from the first mistake on.

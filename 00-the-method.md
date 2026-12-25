@@ -13,6 +13,8 @@ After the interview, Arjun calls his friend Maya, who runs AI systems for a livi
 
 ## The six questions
 
+![Before, Arjun hears a tummy ache and shouts surgery. Maya asks six questions first.](images/02-surgery.png)
+
 ```mermaid
 flowchart TD
     A["1. What are we really asking?"] --> B["2. How much work is it?"]
